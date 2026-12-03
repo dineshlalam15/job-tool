@@ -34,11 +34,13 @@ from genai_jobs.utils.filters import validate_company_names
 
 # ─── App setup ───────────────────────────────────────────────────────────────
 
+_COMPANY_COUNT = len(CANONICAL_COMPANIES)
+
 app = typer.Typer(
     name="genai-jobs",
     help=(
-        "Fetch active Generative AI job postings from 38 target companies "
-        "(Google, Microsoft, Apple, Amazon, EY, ZS Associates, Visa, Mastercard, BNY Mellon, …) "
+        f"Fetch active Generative AI job postings from {_COMPANY_COUNT} target companies "
+        "(Google, Microsoft, Amazon, Nvidia, Salesforce, JP Morgan Chase, Sarvam AI, Razorpay, …) "
         "strictly from their official career portals (direct ATS APIs, Amazon API, and ATS dorking)."
     ),
     add_completion=False,
@@ -84,8 +86,8 @@ def main(
             "--company", "-c",
             help=(
                 "Filter by company name (repeatable). "
-                "Accepts full names or aliases e.g. 'Google', 'Microsoft', 'EY', 'ZS', 'Visa', 'Amex'. "
-                "Default: all 38 companies."
+                "Accepts full names or aliases e.g. 'Google', 'Nvidia', 'Salesforce', 'EY', 'Visa', 'Amex'. "
+                f"Default: all {_COMPANY_COUNT} companies."
             ),
         ),
     ] = None,
@@ -149,6 +151,18 @@ def main(
         ),
     ] = None,
 
+    # ── required skills filter ──────────────────────────────────────────────
+    skill: Annotated[
+        Optional[list[str]],
+        typer.Option(
+            "--skill", "-k",
+            help=(
+                "Require specific detected skill tag(s) (repeatable, AND logic). "
+                "E.g. '-k LangGraph -k RAG' or '-k FastAPI'."
+            ),
+        ),
+    ] = None,
+
     # ── sources ─────────────────────────────────────────────────────────────
     sources: Annotated[
         str,
@@ -180,7 +194,7 @@ def main(
         bool,
         typer.Option(
             "--list-companies",
-            help="Print the 38 target companies and exit.",
+            help=f"Print the {_COMPANY_COUNT} target companies and exit.",
             is_flag=True,
         ),
     ] = False,
@@ -195,11 +209,11 @@ def main(
     ] = False,
 ) -> None:
     """
-    Fetch active [bold cyan]Generative AI, Agentic AI, LLM & RAG[/bold cyan] job postings from 38 target companies.
+    Fetch active [bold cyan]Generative AI, Agentic AI, LLM, RAG, LangGraph & LangChain[/bold cyan] job postings from configured target companies.
 
-    By default queries [bold]all 38 companies[/bold] with [bold]all career-portal engines[/bold]
+    By default queries [bold]all configured target companies[/bold] with [bold]all career-portal engines[/bold]
     in [bold]India[/bold] for jobs posted in the [bold]last 7 days[/bold], strictly filtered for
-    < 4 years experience, and prints matching jobs with their URLs directly in the terminal.
+    < 4 years experience (and excluding Voice AI roles), and prints matching jobs with their URLs directly in the terminal.
 
     Args:
         company: Optional list of company names or aliases to filter by.
@@ -266,6 +280,7 @@ def main(
             sources=sources,
             experience=experience,
             strict_experience=strict_mode,
+            required_skills=list(skill) if skill else None,
         )
     except KeyboardInterrupt:
         console.print("\n[yellow]Interrupted by user.[/yellow]")

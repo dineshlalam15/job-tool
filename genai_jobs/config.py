@@ -40,6 +40,8 @@ class CompaniesConfig(BaseModel):
 class SkillsConfig(BaseModel):
     search_terms: list[str] = Field(default_factory=list)
     skills_detection: dict[str, list[str]] = Field(default_factory=dict)
+    stack_skills_detection: dict[str, list[str]] = Field(default_factory=dict)
+    exclude_keywords: list[str] = Field(default_factory=list)
 
 
 class SettingsConfig(BaseModel):
@@ -287,6 +289,36 @@ def get_skills_detection_map() -> dict[str, list[str]]:
     """
     cfg = get_config()
     return cfg.skills.skills_detection
+
+
+def get_stack_skills_detection_map() -> dict[str, list[str]]:
+    """
+    Return optional secondary tech-stack tag mappings (such as ``FastAPI``)
+    detected on already-matched Gen-AI postings without admitting unrelated roles.
+
+    Args:
+        None.
+
+    Returns:
+        dict[str, list[str]]: Map of ``{stack_label: [keyword_variants]}``.
+    """
+    cfg = get_config()
+    return cfg.skills.stack_skills_detection
+
+
+def get_exclude_keywords() -> list[str]:
+    """
+    Return configured lowercase exclusion phrases (e.g. Voice AI terms) that
+    disqualify matching postings from being surfaced.
+
+    Args:
+        None.
+
+    Returns:
+        list[str]: Lowercase exclusion phrases from ``skills.json``.
+    """
+    cfg = get_config()
+    return [kw.lower().strip() for kw in cfg.skills.exclude_keywords if kw and kw.strip()]
 
 
 def get_match_keywords() -> list[str]:

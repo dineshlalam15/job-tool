@@ -72,10 +72,15 @@ def _deduplicate(jobs: list[JobPosting]) -> list[JobPosting]:
     return unique
 
 
+_PRIORITY_SKILLS = ("RAG", "LangGraph", "LangChain", "FastAPI")
+
+
 def _sort_jobs(jobs: list[JobPosting]) -> list[JobPosting]:
     """
-    Sort job postings alphabetically by company name (ascending) and then by
-    posting date (most recent first, placing unstated dates last).
+    Sort job postings by preferred target stack relevance (number of matched
+    ``RAG``, ``LangGraph``, ``LangChain``, and ``FastAPI`` tags descending),
+    then by posting date (most recent first, unstated dates last), and finally
+    alphabetically by company name.
 
     Args:
         jobs (list[JobPosting]): Deduplicated list of job postings.
@@ -83,10 +88,17 @@ def _sort_jobs(jobs: list[JobPosting]) -> list[JobPosting]:
     Returns:
         list[JobPosting]: Newly sorted list of job postings.
     """
-    return sorted(
-        jobs,
-        key=lambda j: (j.company, -(j.date_posted.toordinal() if j.date_posted else 0)),
-    )
+    def _sort_key(j: JobPosting) -> tuple[int, int, str]:
+        """Compute sort tuple prioritizing preferred Gen-AI stack tags and recency."""
+        skill_set = set(j.skills)
+        priority_hits = sum(1 for s in _PRIORITY_SKILLS if s in skill_set)
+        return (
+            -priority_hits,
+            -(j.date_posted.toordinal() if j.date_posted else 0),
+            j.company.lower(),
+        )
+
+    return sorted(jobs, key=_sort_key)
 
 
 def _filter_by_experience(
@@ -250,6 +262,7 @@ def run_pipeline(
     sources: str,          # "ats" | "dork" | "all"
     experience: str | int = "<4",
     strict_experience: bool = True,
+    required_skills: list[str] | None = None,
 ) -> list[JobPosting]:
     """
     Orchestrate concurrent execution across enabled career-portal engines
@@ -464,6 +477,21 @@ def run_pipeline(
         non_india_skipped = before_loc - len(merged)
         if non_india_skipped > 0:
             console.print(f"  [dim]Strict India location filter: skipped {non_india_skipped} non-India job(s)[/dim]")
+
+    # ── Optional required-skill filter ───────────────────────────────────────
+    if required_skills:
+        req_norm = {s.strip().lower() for s in required_skills if s and s.strip()}
+        if req_norm:
+            before_skills = len(merged)
+            merged = [
+                j for j in merged
+                if req_norm.issubset({sk.lower() for sk in j.skills})
+            ]
+            console.print(
+                f"  [bold]Skill filter[/bold] ({', '.join(required_skills)}): "
+                f"[green]{len(merged)} kept[/green], "
+                f"[yellow]{before_skills - len(merged)} skipped[/yellow]"
+            )
 
     # ── Experience filter ─────────────────────────────────────────────────────
     final_jobs, skipped, exp_active_label = _filter_by_experience(

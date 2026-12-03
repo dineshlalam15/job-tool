@@ -4,21 +4,30 @@ genai_jobs/engines/ats_engine.py
 Direct Career Portal API Engine — queries official ATS JSON/GraphQL endpoints
 and structured SSR career pages directly without relying solely on aggregators.
 
-Supported Direct Career Portal Adapters (23 portals + Amazon API = 24/38)
+Supported Direct Career Portal Adapters (44 portals + Amazon API = 45/68)
 ─────────────────────────────────────────────────────────────────────────
 * Google Careers       (`www.google.com/about/careers/applications/jobs/results/`)
 * Workday CXS API      (`*.myworkdayjobs.com` / `myworkdaysite.com`)
                        Adobe, Micron, Berkadia, Disney, Invesco, Quantiphi,
-                       Wells Fargo, Caterpillar, Visa, Mastercard
+                       Wells Fargo, Caterpillar, Visa, Mastercard, Salesforce,
+                       Cisco, Postman, BrowserStack, Nvidia,
+                       Walmart Global Tech, Target, Citi, Fractal Analytics
 * Oracle Cloud HCM API (`*.fa.oraclecloud.com/hcmRestApi/...`)
                        JP Morgan Chase, CHUBB, Honeywell, American Express,
-                       BNY Mellon
+                       BNY Mellon, Oracle, Uber, KPMG
 * Goldman Sachs API    (`api-higher.gs.com/gateway/api/v1/graphql`)
-* EY Career Portal     (`careers.ey.com`)
+* SAP SuccessFactors   (`careers.ey.com`, `southasiacareers.deloitte.com`):
+                       EY, Deloitte
 * ZS Associates API    (`jobs.zs.com/api/jobs`)
 * Synopsys Career Site (`careers.synopsys.com`)
 * Phenom People SSR    (`phApp.ddo`): eBay, HPE
-* Eightfold PCSX API   (`*/api/pcsx/search`): Ericsson
+* Eightfold PCSX API   (`*/api/pcsx/search`):
+                       Ericsson, Qualcomm, Morgan Stanley
+* SmartRecruiters API  (`api.smartrecruiters.com/v1/companies/...`):
+                       ServiceNow, Freshworks, PhonePe
+* Greenhouse Board API (`boards-api.greenhouse.io/v1/boards/...`): Razorpay
+* Ashby Job Board API  (`api.ashbyhq.com/posting-api/job-board/...`): Sarvam AI
+* Lever Postings API   (`api.lever.co/v0/postings/...`): Paytm
 """
 from __future__ import annotations
 
@@ -144,6 +153,109 @@ def _is_senior_title(title: str) -> bool:
         return False
     t_lo, _ = infer_seniority_from_title(title)
     return t_lo >= 4
+
+
+def _match_and_normalize_location(
+    raw_loc: str,
+    location_target: str,
+    extra_context: str = "",
+) -> Optional[str]:
+    """
+    Validate a job's raw location string against the requested ``location_target``
+    (handling India, specific Indian cities, global/all, and foreign locations)
+    and return a normalized display location, or ``None`` if it does not match.
+
+    Args:
+        raw_loc (str): Location text supplied by the ATS API.
+        location_target (str): Requested target location string from CLI/config.
+        extra_context (str): Optional extra location context (e.g. title or URL).
+
+    Returns:
+        Optional[str]: Normalized location string if matched, else ``None``.
+    """
+    loc_clean = (location_target or "").strip()
+    loc_lower = loc_clean.lower()
+
+    if not loc_clean or loc_lower in ("all", "global", "anywhere", "any"):
+        return raw_loc or "Global"
+
+    if loc_lower in ("india", "ind"):
+        if not is_india_location(raw_loc, extra_context):
+            return None
+        return extract_india_location(f"{raw_loc} {extra_context}") or raw_loc or "India"
+
+    if is_india_location(loc_clean):
+        target_city_norm = extract_india_location(loc_clean)
+        if (target_city_norm and extract_india_location(raw_loc) == target_city_norm) or (
+            loc_lower in raw_loc.lower()
+        ):
+            return extract_india_location(raw_loc) or raw_loc
+        return None
+
+    combined = f"{raw_loc} {extra_context}".lower()
+    if loc_lower in combined:
+        return raw_loc or loc_clean
+    return None
+
+
+def _evaluate_and_build_job(
+    company: str,
+    title: str,
+    raw_loc: str,
+    posted_on: Optional[date],
+    url: str,
+    source: str,
+    full_text: str,
+    location_target: str,
+    cutoff_date: Optional[date],
+    extra_loc_ctx: str = "",
+) -> Optional[JobPosting]:
+    """
+    Apply shared recency, seniority, location, Gen-AI keyword, and experience
+    parsing filters to one candidate posting and return a normalized ``JobPosting``.
+
+    Args:
+        company (str): Canonical company name.
+        title (str): Job posting title.
+        raw_loc (str): Raw location text from the ATS response.
+        posted_on (Optional[date]): Parsed posting date if available.
+        url (str): Direct career-portal job URL.
+        source (str): Source identifier (e.g. ``"ats/greenhouse"``).
+        full_text (str): Plain-text job description and qualifications.
+        location_target (str): Requested target location filter.
+        cutoff_date (Optional[date]): Oldest allowed posting date (inclusive).
+        extra_loc_ctx (str): Optional supplementary location context.
+
+    Returns:
+        Optional[JobPosting]: Validated ``JobPosting`` or ``None`` if filtered out.
+    """
+    if not title or not url:
+        return None
+    if cutoff_date and posted_on and posted_on < cutoff_date:
+        return None
+    if _is_senior_title(title):
+        return None
+
+    norm_loc = _match_and_normalize_location(raw_loc, location_target, extra_loc_ctx or title)
+    if norm_loc is None:
+        return None
+    if not matches_genai(title, full_text):
+        return None
+
+    exp_min, exp_max = parse_experience(full_text or title, title=title)
+    skills = detect_skills(title, full_text)
+    return JobPosting(
+        company=company,
+        title=title,
+        location=norm_loc,
+        date_posted=posted_on,
+        url=url,
+        source=source,
+        description_snippet=truncate(full_text or title),
+        exp_min=exp_min,
+        exp_max=exp_max,
+        skills=skills,
+    )
 
 
 # ─── Google Careers Direct Fetcher ────────────────────────────────────────────
@@ -330,6 +442,51 @@ _WORKDAY_PORTALS: dict[str, dict[str, str]] = {
         "host": "mastercard.wd1.myworkdayjobs.com",
         "tenant": "mastercard",
         "site": "CorporateCareers",
+    },
+    "Salesforce": {
+        "host": "salesforce.wd12.myworkdayjobs.com",
+        "tenant": "salesforce",
+        "site": "External_Career_Site",
+    },
+    "Cisco": {
+        "host": "cisco.wd5.myworkdayjobs.com",
+        "tenant": "cisco",
+        "site": "Cisco_Careers",
+    },
+    "Postman": {
+        "host": "postman.wd108.myworkdayjobs.com",
+        "tenant": "postman",
+        "site": "careers",
+    },
+    "BrowserStack": {
+        "host": "browserstack.wd3.myworkdayjobs.com",
+        "tenant": "browserstack",
+        "site": "External",
+    },
+    "Nvidia": {
+        "host": "nvidia.wd5.myworkdayjobs.com",
+        "tenant": "nvidia",
+        "site": "NVIDIAExternalCareerSite",
+    },
+    "Walmart Global Tech": {
+        "host": "walmart.wd504.myworkdayjobs.com",
+        "tenant": "walmart",
+        "site": "WalmartExternal",
+    },
+    "Target": {
+        "host": "target.wd5.myworkdayjobs.com",
+        "tenant": "target",
+        "site": "targetcareers",
+    },
+    "Citi": {
+        "host": "citi.wd5.myworkdayjobs.com",
+        "tenant": "citi",
+        "site": "2",
+    },
+    "Fractal Analytics": {
+        "host": "fractal.wd1.myworkdayjobs.com",
+        "tenant": "fractal",
+        "site": "Careers",
     },
 }
 
@@ -532,6 +689,18 @@ _ORACLE_PORTALS: dict[str, dict[str, str]] = {
     "BNY Mellon": {
         "host": "eofe.fa.us2.oraclecloud.com",
         "site": "CX_1",
+    },
+    "Oracle": {
+        "host": "eeho.fa.us2.oraclecloud.com",
+        "site": "CX_1",
+    },
+    "Uber": {
+        "host": "iaziqy.fa.ocs.oraclecloud.com",
+        "site": "CX_1",
+    },
+    "KPMG": {
+        "host": "ejgk.fa.em2.oraclecloud.com",
+        "site": "CX_3",
     },
 }
 
@@ -900,28 +1069,52 @@ def _fetch_goldman_sachs(
     return jobs
 
 
-# ─── EY Career Portal (SAP SuccessFactors) ────────────────────────────────────
+# ─── SAP SuccessFactors Career Portals (EY, Deloitte) ────────────────────────
 
-def _fetch_ey_portal(
+_SUCCESSFACTORS_PORTALS: dict[str, dict[str, object]] = {
+    "EY": {
+        "base_url": "https://careers.ey.com",
+        "search_path": "/ey/search/",
+        "source": "ats/ey",
+        "strip_staff_band": True,
+    },
+    "Deloitte": {
+        "base_url": "https://southasiacareers.deloitte.com",
+        "search_path": "/search/",
+        "source": "ats/successfactors",
+        "strip_staff_band": False,
+    },
+}
+
+
+def _fetch_successfactors_company(
+    company: str,
+    cfg: dict[str, object],
     location: str,
     cutoff_date: Optional[date],
     max_results: int,
 ) -> list[JobPosting]:
     """
-    Search EY's official SuccessFactors career portal across configured search
-    terms, parse newest-first HTML result rows, verify target India/city locations
-    and seniority tiers (treating EY's junior ``Staff`` band via JD experience),
+    Search a company's SAP SuccessFactors career portal across configured search
+    terms, parse newest-first HTML result rows, verify target location and
+    seniority tiers (supporting EY's junior ``Staff`` band via JD experience),
     and concurrently hydrate individual job pages for posting dates and Gen-AI match.
 
     Args:
+        company (str): Canonical company name.
+        cfg (dict[str, object]): Portal settings with ``base_url``, ``search_path``,
+            ``source``, and ``strip_staff_band``.
         location (str): Target search location string.
         cutoff_date (Optional[date]): Oldest allowed posting date (inclusive).
         max_results (int): Maximum jobs to return (<= 0 means unlimited).
 
     Returns:
-        list[JobPosting]: Matching EY ``JobPosting`` records.
+        list[JobPosting]: Matching ``JobPosting`` records from the SuccessFactors portal.
     """
-    base_url = "https://careers.ey.com"
+    base_url = str(cfg["base_url"])
+    search_path = str(cfg["search_path"])
+    source_tag = str(cfg["source"])
+    strip_staff_band = bool(cfg.get("strip_staff_band", False))
     headers = get_stealth_headers("text/html,application/xhtml+xml")
 
     loc_clean = (location or "").strip()
@@ -953,7 +1146,7 @@ def _fetch_ey_portal(
             for startrow in (0, 25):
                 loc_part = f"&locationsearch={quote_plus(loc_q)}" if loc_q else ""
                 url = (
-                    f"{base_url}/ey/search/?q={quote_plus(q)}{loc_part}"
+                    f"{base_url}{search_path}?q={quote_plus(q)}{loc_part}"
                     f"&sortColumn=referencedate&sortDirection=desc&startrow={startrow}"
                 )
                 try:
@@ -961,13 +1154,14 @@ def _fetch_ey_portal(
                     if r.status_code != 200:
                         break
                 except Exception as exc:
-                    logger.debug("EY portal failed for %r: %s", q, exc)
+                    logger.debug("SuccessFactors %s failed for %r: %s", company, q, exc)
                     break
 
                 rows = re.findall(r'<tr class="data-row">(.*?)</tr>', r.text, re.S)
                 if not rows:
                     break
 
+                saw_in_window = False
                 for row_html in rows:
                     m_link = re.search(
                         r'<a[^>]+href="([^"]+)"[^>]*class="jobTitle-link"[^>]*>([^<]+)</a>',
@@ -983,6 +1177,12 @@ def _fetch_ey_portal(
                     if not href or not title or href in seen_hrefs:
                         continue
                     seen_hrefs.add(href)
+
+                    m_row_date = re.search(r'<span class="jobDate"[^>]*>\s*([^<]+)', row_html)
+                    row_date = _parse_relative_date(m_row_date.group(1) if m_row_date else "")
+                    if cutoff_date and row_date and row_date < cutoff_date:
+                        continue
+                    saw_in_window = True
 
                     m_loc = re.search(r'<span class="jobLocation">\s*([^<]+)', row_html)
                     raw_loc = re.sub(r"\s+", " ", m_loc.group(1)).strip() if m_loc else ""
@@ -1001,23 +1201,26 @@ def _fetch_ey_portal(
                         if extracted:
                             display_loc = extracted
 
-                    # EY uses "Staff" for its junior band; split underscores/camelCase for senior ranks.
-                    ey_seniority_title = re.sub(r"([a-z])([A-Z])", r"\1 \2", title.replace("_", " "))
-                    ey_seniority_title = re.sub(r"\bstaff\b", " ", ey_seniority_title, flags=re.I)
-                    ey_seniority_title = re.sub(r"\s+", " ", ey_seniority_title).strip()
-                    if _is_senior_title(ey_seniority_title):
+                    seniority_title = title
+                    if strip_staff_band:
+                        # EY uses "Staff" for its junior band; split underscores/camelCase for senior ranks.
+                        seniority_title = re.sub(r"([a-z])([A-Z])", r"\1 \2", title.replace("_", " "))
+                        seniority_title = re.sub(r"\bstaff\b", " ", seniority_title, flags=re.I)
+                        seniority_title = re.sub(r"\s+", " ", seniority_title).strip()
+                    if _is_senior_title(seniority_title):
                         continue
 
                     candidates.append(
                         {
                             "title": title,
-                            "ey_title": ey_seniority_title,
+                            "seniority_title": seniority_title,
                             "url": href if href.startswith("http") else f"{base_url}{href}",
                             "location": display_loc or "India",
+                            "row_date": row_date,
                         }
                     )
 
-                if len(rows) < 25:
+                if len(rows) < 25 or not saw_in_window:
                     break
 
         if not candidates:
@@ -1025,18 +1228,18 @@ def _fetch_ey_portal(
 
         def _hydrate(cand: dict) -> Optional[JobPosting]:
             """
-            Fetch an EY job detail page, extract its posting date and full
-            description HTML, enforce cutoff/Gen-AI checks, and return a ``JobPosting``.
+            Fetch a SuccessFactors job detail page, extract its posting date
+            and description HTML, enforce cutoff/Gen-AI checks, and return a ``JobPosting``.
 
             Args:
-                cand (dict): Pre-filtered candidate dict with ``title``, ``ey_title``,
-                    ``url``, and ``location``.
+                cand (dict): Pre-filtered candidate dict with ``title``, ``seniority_title``,
+                    ``url``, ``location``, and ``row_date``.
 
             Returns:
                 Optional[JobPosting]: Hydrated ``JobPosting`` if valid, else ``None``.
             """
             full_text = ""
-            posted_on: Optional[date] = None
+            posted_on: Optional[date] = cand["row_date"]
             try:
                 dr = client.get(cand["url"])
                 if dr.status_code == 200:
@@ -1045,7 +1248,9 @@ def _fetch_ey_portal(
                         dr.text,
                         re.I,
                     ) or re.search(r'class="jobDate"[^>]*>([^<]+)', dr.text)
-                    posted_on = _parse_relative_date(m_date.group(1) if m_date else "")
+                    parsed_detail_date = _parse_relative_date(m_date.group(1) if m_date else "")
+                    if parsed_detail_date:
+                        posted_on = parsed_detail_date
                     if cutoff_date and posted_on and posted_on < cutoff_date:
                         return None
                     m_desc = re.search(
@@ -1055,20 +1260,20 @@ def _fetch_ey_portal(
                     )
                     full_text = _strip_html(m_desc.group(1) if m_desc else dr.text[:15000])
             except Exception as exc:
-                logger.debug("EY detail failed for %s: %s", cand["url"], exc)
+                logger.debug("SuccessFactors %s detail failed for %s: %s", company, cand["url"], exc)
 
             if not matches_genai(cand["title"], full_text):
                 return None
 
-            exp_min, exp_max = parse_experience(full_text or cand["title"], title=cand["ey_title"])
+            exp_min, exp_max = parse_experience(full_text or cand["title"], title=cand["seniority_title"])
             skills = detect_skills(cand["title"], full_text)
             return JobPosting(
-                company="EY",
+                company=company,
                 title=cand["title"],
                 location=cand["location"],
                 date_posted=posted_on,
                 url=cand["url"],
-                source="ats/ey",
+                source=source_tag,
                 description_snippet=truncate(full_text or cand["title"]),
                 exp_min=exp_min,
                 exp_max=exp_max,
@@ -1500,6 +1705,14 @@ _EIGHTFOLD_PORTALS: dict[str, dict[str, str]] = {
         "host": "jobs.ericsson.com",
         "domain": "ericsson.com",
     },
+    "Qualcomm": {
+        "host": "careers.qualcomm.com",
+        "domain": "qualcomm.com",
+    },
+    "Morgan Stanley": {
+        "host": "morganstanley.eightfold.ai",
+        "domain": "morganstanley.com",
+    },
 }
 
 
@@ -1688,6 +1901,406 @@ def _fetch_eightfold_company(
     return jobs
 
 
+# ─── SmartRecruiters Public JSON API (ServiceNow, Freshworks, PhonePe) ────────
+
+_SMARTRECRUITERS_PORTALS: dict[str, str] = {
+    "ServiceNow": "ServiceNow",
+    "Freshworks": "Freshworks",
+    "PhonePe": "PHONEPELIMITED",
+}
+
+
+def _fetch_smartrecruiters_company(
+    company: str,
+    company_id: str,
+    location: str,
+    cutoff_date: Optional[date],
+    max_results: int,
+) -> list[JobPosting]:
+    """
+    Query SmartRecruiters' public v1 postings API for ``company_id``, pre-filter
+    candidates by release date, location, and title seniority, and concurrently
+    hydrate full posting details to verify Gen-AI keywords and experience bounds.
+
+    Args:
+        company (str): Canonical company name.
+        company_id (str): SmartRecruiters company identifier.
+        location (str): Target search location string.
+        cutoff_date (Optional[date]): Oldest allowed posting date (inclusive).
+        max_results (int): Maximum jobs to return (<= 0 means unlimited).
+
+    Returns:
+        list[JobPosting]: Matching ``JobPosting`` records from SmartRecruiters.
+    """
+    base_api = f"https://api.smartrecruiters.com/v1/companies/{company_id}/postings"
+    headers = get_stealth_headers("application/json")
+    loc_lower = (location or "").strip().lower()
+    is_india_scope = not loc_lower or loc_lower in ("india", "ind") or is_india_location(location)
+
+    seen_ids: set[str] = set()
+    candidates: list[dict] = []
+    jobs: list[JobPosting] = []
+    unlimited = not max_results or max_results <= 0
+
+    with httpx.Client(
+        headers=headers,
+        timeout=_HTTP_TIMEOUT,
+        limits=_HTTP_LIMITS,
+        follow_redirects=True,
+        verify=_CA_BUNDLE,
+    ) as client:
+        for offset in (0, 100):
+            params: dict[str, str | int] = {"limit": 100, "offset": offset}
+            if is_india_scope:
+                params["country"] = "in"
+            try:
+                resp = client.get(base_api, params=params)
+                if resp.status_code != 200:
+                    logger.debug("SmartRecruiters %s HTTP %d", company, resp.status_code)
+                    break
+                payload = resp.json()
+            except Exception as exc:
+                logger.debug("SmartRecruiters %s list failed: %s", company, exc)
+                break
+
+            content = payload.get("content") or []
+            if not content:
+                break
+
+            for item in content:
+                job_id = str(item.get("id") or "").strip()
+                title = (item.get("name") or "").strip()
+                if not job_id or not title or job_id in seen_ids:
+                    continue
+                seen_ids.add(job_id)
+
+                posted_on = _parse_relative_date(str(item.get("releasedDate") or ""))
+                if cutoff_date and posted_on and posted_on < cutoff_date:
+                    continue
+                if _is_senior_title(title):
+                    continue
+
+                loc_obj = item.get("location") or {}
+                raw_loc = (
+                    loc_obj.get("fullLocation")
+                    or ", ".join(p for p in (loc_obj.get("city"), loc_obj.get("region"), loc_obj.get("country")) if p)
+                ).strip()
+                norm_loc = _match_and_normalize_location(raw_loc, location, title)
+                if norm_loc is None:
+                    continue
+
+                candidates.append(
+                    {
+                        "id": job_id,
+                        "title": title,
+                        "location": norm_loc,
+                        "posted_on": posted_on,
+                    }
+                )
+
+            total_found = payload.get("totalFound") or 0
+            if (offset + len(content)) >= total_found:
+                break
+
+        if not candidates:
+            return []
+
+        def _hydrate(cand: dict) -> Optional[JobPosting]:
+            """
+            Fetch detailed SmartRecruiters jobAd sections for one candidate
+            posting and construct a ``JobPosting`` if Gen-AI keywords match.
+
+            Args:
+                cand (dict): Pre-filtered candidate dict with ``id``, ``title``,
+                    ``location``, and ``posted_on``.
+
+            Returns:
+                Optional[JobPosting]: Hydrated ``JobPosting`` if valid, else ``None``.
+            """
+            full_text = ""
+            posting_url = f"https://jobs.smartrecruiters.com/{company_id}/{cand['id']}"
+            try:
+                dr = client.get(f"{base_api}/{cand['id']}")
+                if dr.status_code == 200:
+                    d_json = dr.json()
+                    posting_url = (d_json.get("postingUrl") or posting_url).strip()
+                    sections = ((d_json.get("jobAd") or {}).get("sections") or {})
+                    html_parts = [
+                        str((sections.get(sec) or {}).get("text") or "")
+                        for sec in ("jobDescription", "qualifications", "additionalInformation")
+                    ]
+                    full_text = _strip_html(" ".join(html_parts))
+            except Exception as exc:
+                logger.debug("SmartRecruiters %s detail failed for %s: %s", company, cand["id"], exc)
+
+            if not matches_genai(cand["title"], full_text):
+                return None
+
+            exp_min, exp_max = parse_experience(full_text or cand["title"], title=cand["title"])
+            skills = detect_skills(cand["title"], full_text)
+            return JobPosting(
+                company=company,
+                title=cand["title"],
+                location=cand["location"],
+                date_posted=cand["posted_on"],
+                url=posting_url,
+                source="ats/smartrecruiters",
+                description_snippet=truncate(full_text or cand["title"]),
+                exp_min=exp_min,
+                exp_max=exp_max,
+                skills=skills,
+            )
+
+        with ThreadPoolExecutor(max_workers=min(6, len(candidates))) as pool:
+            for job in pool.map(_hydrate, candidates):
+                if job:
+                    jobs.append(job)
+                    if not unlimited and len(jobs) >= max_results:
+                        break
+
+    return jobs
+
+
+# ─── Greenhouse Public JSON API (Razorpay) ───────────────────────────────────
+
+_GREENHOUSE_PORTALS: dict[str, str] = {
+    "Razorpay": "razorpaysoftwareprivatelimited",
+}
+
+
+def _fetch_greenhouse_company(
+    company: str,
+    board_token: str,
+    location: str,
+    cutoff_date: Optional[date],
+    max_results: int,
+) -> list[JobPosting]:
+    """
+    Fetch active Gen-AI job postings from a Greenhouse public Job Board JSON
+    endpoint with full HTML job descriptions included in a single request.
+
+    Args:
+        company (str): Canonical company name.
+        board_token (str): Greenhouse board slug/token.
+        location (str): Target search location string.
+        cutoff_date (Optional[date]): Oldest allowed posting date (inclusive).
+        max_results (int): Maximum jobs to return (<= 0 means unlimited).
+
+    Returns:
+        list[JobPosting]: Matching ``JobPosting`` records from Greenhouse.
+    """
+    api_url = f"https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs"
+    headers = get_stealth_headers("application/json")
+    jobs: list[JobPosting] = []
+    unlimited = not max_results or max_results <= 0
+
+    try:
+        with httpx.Client(headers=headers, timeout=_HTTP_TIMEOUT, follow_redirects=True, verify=_CA_BUNDLE) as client:
+            resp = client.get(api_url, params={"content": "true"})
+            if resp.status_code != 200:
+                logger.debug("Greenhouse %s HTTP %d", company, resp.status_code)
+                return []
+            raw_jobs = resp.json().get("jobs") or []
+    except Exception as exc:
+        logger.debug("Greenhouse %s request failed: %s", company, exc)
+        return []
+
+    for item in raw_jobs:
+        title = (item.get("title") or "").strip()
+        job_url = (item.get("absolute_url") or "").strip()
+        raw_loc = ((item.get("location") or {}).get("name") or "").strip()
+        posted_on = _parse_relative_date(str(item.get("first_published") or item.get("updated_at") or ""))
+        full_text = _strip_html(item.get("content") or "")
+
+        job = _evaluate_and_build_job(
+            company=company,
+            title=title,
+            raw_loc=raw_loc,
+            posted_on=posted_on,
+            url=job_url,
+            source="ats/greenhouse",
+            full_text=full_text,
+            location_target=location,
+            cutoff_date=cutoff_date,
+        )
+        if job:
+            jobs.append(job)
+            if not unlimited and len(jobs) >= max_results:
+                break
+
+    return jobs
+
+
+# ─── Ashby Public Job Board JSON API (Sarvam AI) ──────────────────────────────
+
+_ASHBY_PORTALS: dict[str, str] = {
+    "Sarvam AI": "sarvam",
+}
+
+
+def _fetch_ashby_company(
+    company: str,
+    board_slug: str,
+    location: str,
+    cutoff_date: Optional[date],
+    max_results: int,
+) -> list[JobPosting]:
+    """
+    Fetch active Gen-AI job postings from an Ashby public posting-api JSON
+    endpoint and evaluate recency, location, Gen-AI match, and experience bounds.
+
+    Args:
+        company (str): Canonical company name.
+        board_slug (str): Ashby job board slug.
+        location (str): Target search location string.
+        cutoff_date (Optional[date]): Oldest allowed posting date (inclusive).
+        max_results (int): Maximum jobs to return (<= 0 means unlimited).
+
+    Returns:
+        list[JobPosting]: Matching ``JobPosting`` records from Ashby.
+    """
+    api_url = f"https://api.ashbyhq.com/posting-api/job-board/{board_slug}"
+    headers = get_stealth_headers("application/json")
+    jobs: list[JobPosting] = []
+    unlimited = not max_results or max_results <= 0
+
+    try:
+        with httpx.Client(headers=headers, timeout=_HTTP_TIMEOUT, follow_redirects=True, verify=_CA_BUNDLE) as client:
+            resp = client.get(api_url)
+            if resp.status_code != 200:
+                logger.debug("Ashby %s HTTP %d", company, resp.status_code)
+                return []
+            raw_jobs = resp.json().get("jobs") or []
+    except Exception as exc:
+        logger.debug("Ashby %s request failed: %s", company, exc)
+        return []
+
+    for item in raw_jobs:
+        if item.get("isListed") is False:
+            continue
+        title = (item.get("title") or "").strip()
+        job_url = (item.get("jobUrl") or item.get("applyUrl") or "").strip()
+        sec_locs = [
+            str(s.get("location") or "").strip()
+            for s in (item.get("secondaryLocations") or [])
+            if isinstance(s, dict) and s.get("location")
+        ]
+        primary_loc = str(item.get("location") or "").strip()
+        raw_loc = "; ".join(loc for loc in [primary_loc, *sec_locs] if loc)
+        posted_on = _parse_relative_date(str(item.get("publishedAt") or ""))
+        full_text = (item.get("descriptionPlain") or _strip_html(item.get("descriptionHtml") or "")).strip()
+
+        job = _evaluate_and_build_job(
+            company=company,
+            title=title,
+            raw_loc=raw_loc,
+            posted_on=posted_on,
+            url=job_url,
+            source="ats/ashby",
+            full_text=full_text,
+            location_target=location,
+            cutoff_date=cutoff_date,
+        )
+        if job:
+            jobs.append(job)
+            if not unlimited and len(jobs) >= max_results:
+                break
+
+    return jobs
+
+
+# ─── Lever Public Postings JSON API (Paytm) ──────────────────────────────────
+
+_LEVER_PORTALS: dict[str, str] = {
+    "Paytm": "paytm",
+}
+
+
+def _fetch_lever_company(
+    company: str,
+    slug: str,
+    location: str,
+    cutoff_date: Optional[date],
+    max_results: int,
+) -> list[JobPosting]:
+    """
+    Fetch active Gen-AI job postings from Lever's public JSON postings endpoint
+    and apply recency, location, seniority, Gen-AI keyword, and experience filters.
+
+    Args:
+        company (str): Canonical company name.
+        slug (str): Lever company site slug.
+        location (str): Target search location string.
+        cutoff_date (Optional[date]): Oldest allowed posting date (inclusive).
+        max_results (int): Maximum jobs to return (<= 0 means unlimited).
+
+    Returns:
+        list[JobPosting]: Matching ``JobPosting`` records from Lever.
+    """
+    api_url = f"https://api.lever.co/v0/postings/{slug}?mode=json"
+    headers = get_stealth_headers("application/json")
+    jobs: list[JobPosting] = []
+    unlimited = not max_results or max_results <= 0
+
+    try:
+        with httpx.Client(headers=headers, timeout=_HTTP_TIMEOUT, follow_redirects=True, verify=_CA_BUNDLE) as client:
+            resp = client.get(api_url)
+            if resp.status_code != 200:
+                logger.debug("Lever %s HTTP %d", company, resp.status_code)
+                return []
+            raw_jobs = resp.json() if isinstance(resp.json(), list) else []
+    except Exception as exc:
+        logger.debug("Lever %s request failed: %s", company, exc)
+        return []
+
+    for item in raw_jobs:
+        title = (item.get("text") or "").strip()
+        job_url = (item.get("hostedUrl") or item.get("applyUrl") or "").strip()
+        cats = item.get("categories") or {}
+        all_locs = cats.get("allLocations") or []
+        raw_loc = (cats.get("location") or (all_locs[0] if all_locs else "") or "").strip()
+        extra_loc = "; ".join(str(x) for x in all_locs if x)
+
+        created_ms = item.get("createdAt")
+        posted_on: Optional[date] = None
+        if isinstance(created_ms, (int, float)) and created_ms > 0:
+            posted_on = datetime.fromtimestamp(created_ms / 1000, tz=timezone.utc).date()
+
+        list_text = " ".join(
+            f"{lst.get('text') or ''} {_strip_html(lst.get('content') or '')}"
+            for lst in (item.get("lists") or [])
+            if isinstance(lst, dict)
+        )
+        full_text = " ".join(
+            part
+            for part in (
+                item.get("descriptionPlain") or _strip_html(item.get("description") or ""),
+                list_text,
+                item.get("additionalPlain") or _strip_html(item.get("additional") or ""),
+            )
+            if part
+        ).strip()
+
+        job = _evaluate_and_build_job(
+            company=company,
+            title=title,
+            raw_loc=raw_loc,
+            posted_on=posted_on,
+            url=job_url,
+            source="ats/lever",
+            full_text=full_text,
+            location_target=location,
+            cutoff_date=cutoff_date,
+            extra_loc_ctx=f"{extra_loc} {title}",
+        )
+        if job:
+            jobs.append(job)
+            if not unlimited and len(jobs) >= max_results:
+                break
+
+    return jobs
+
+
 # ─── Public Dispatcher ────────────────────────────────────────────────────────
 
 def get_supported_ats_companies() -> set[str]:
@@ -1699,14 +2312,20 @@ def get_supported_ats_companies() -> set[str]:
         None.
 
     Returns:
-        set[str]: Supported canonical company names (Google, Goldman Sachs,
-            EY, ZS Associates, Synopsys, plus all Workday, Oracle, Phenom, and Eightfold portals).
+        set[str]: Supported canonical company names across Google, Goldman Sachs,
+            ZS Associates, Synopsys, SuccessFactors, Workday, Oracle, Phenom,
+            Eightfold, SmartRecruiters, Greenhouse, Ashby, and Lever adapters.
     """
-    supported = {"Google", "Goldman Sachs", "EY", "ZS Associates", "Synopsys"}
+    supported = {"Google", "Goldman Sachs", "ZS Associates", "Synopsys"}
+    supported.update(_SUCCESSFACTORS_PORTALS.keys())
     supported.update(_WORKDAY_PORTALS.keys())
     supported.update(_ORACLE_PORTALS.keys())
     supported.update(_PHENOM_PORTALS.keys())
     supported.update(_EIGHTFOLD_PORTALS.keys())
+    supported.update(_SMARTRECRUITERS_PORTALS.keys())
+    supported.update(_GREENHOUSE_PORTALS.keys())
+    supported.update(_ASHBY_PORTALS.keys())
+    supported.update(_LEVER_PORTALS.keys())
     return supported
 
 
@@ -1746,12 +2365,13 @@ def fetch_via_ats_apis(
         tasks.append(("Google", lambda: _fetch_google_careers(location, cutoff_date, max_results)))
     if "Goldman Sachs" in target_set:
         tasks.append(("Goldman Sachs", lambda: _fetch_goldman_sachs(location, cutoff_date, max_results)))
-    if "EY" in target_set:
-        tasks.append(("EY", lambda: _fetch_ey_portal(location, cutoff_date, max_results)))
     if "ZS Associates" in target_set:
         tasks.append(("ZS Associates", lambda: _fetch_zs_portal(location, cutoff_date, max_results)))
     if "Synopsys" in target_set:
         tasks.append(("Synopsys", lambda: _fetch_synopsys_portal(location, cutoff_date, max_results)))
+    for co, cfg in _SUCCESSFACTORS_PORTALS.items():
+        if co in target_set:
+            tasks.append((co, lambda c=co, conf=cfg: _fetch_successfactors_company(c, conf, location, cutoff_date, max_results)))
     for co, cfg in _WORKDAY_PORTALS.items():
         if co in target_set:
             tasks.append((co, lambda c=co, conf=cfg: _fetch_workday_company(c, conf, location, cutoff_date, max_results)))
@@ -1764,6 +2384,18 @@ def fetch_via_ats_apis(
     for co, cfg in _EIGHTFOLD_PORTALS.items():
         if co in target_set:
             tasks.append((co, lambda c=co, conf=cfg: _fetch_eightfold_company(c, conf, location, cutoff_date, max_results)))
+    for co, cid in _SMARTRECRUITERS_PORTALS.items():
+        if co in target_set:
+            tasks.append((co, lambda c=co, s_id=cid: _fetch_smartrecruiters_company(c, s_id, location, cutoff_date, max_results)))
+    for co, tok in _GREENHOUSE_PORTALS.items():
+        if co in target_set:
+            tasks.append((co, lambda c=co, g_tok=tok: _fetch_greenhouse_company(c, g_tok, location, cutoff_date, max_results)))
+    for co, slug in _ASHBY_PORTALS.items():
+        if co in target_set:
+            tasks.append((co, lambda c=co, a_slug=slug: _fetch_ashby_company(c, a_slug, location, cutoff_date, max_results)))
+    for co, slug in _LEVER_PORTALS.items():
+        if co in target_set:
+            tasks.append((co, lambda c=co, l_slug=slug: _fetch_lever_company(c, l_slug, location, cutoff_date, max_results)))
 
     if not tasks:
         return []
@@ -1771,7 +2403,7 @@ def fetch_via_ats_apis(
     seen_keys: set[str] = set()
     all_jobs: list[JobPosting] = []
 
-    with ThreadPoolExecutor(max_workers=min(8, len(tasks))) as executor:
+    with ThreadPoolExecutor(max_workers=min(12, len(tasks))) as executor:
         future_map = {executor.submit(fn): co for co, fn in tasks}
         for future in as_completed(future_map):
             co = future_map[future]

@@ -14,8 +14,10 @@ from genai_jobs.config import (
     get_alias_to_canonical,
     get_canonical_companies,
     get_company_ats_domains,
+    get_exclude_keywords,
     get_match_keywords,
     get_skills_detection_map,
+    get_stack_skills_detection_map,
 )
 
 
@@ -54,15 +56,53 @@ def resolve_company(raw_name: str) -> Optional[str]:
 
 # ─── Gen-AI Keyword Matching ─────────────────────────────────────────────────
 
-# Non-technical or pure hardware job titles that should never be matched
+# Non-technical, pure hardware, or back-office ops/finance job titles
 _NON_TECH_TITLE_PATTERNS = re.compile(
     r"\b(graphic\s+designer|visual\s+designer|art\s+director|copywriter|content\s+writer|"
-    r"recruiter|talent\s+acquisition|hr\s+specialist|human\s+resources|finance\s+analyst|"
-    r"legal\s+counsel|attorney|paralegal|sales\s+representative|account\s+executive|"
+    r"recruiter|talent\s+acquisition|hr\s+specialist|human\s+resources|"
+    r"finance\s+analyst|financial\s+analyst|analyst\s*\(\s*finance\s*\)|"
+    r"business\s+operations|operations\s+executive|sales\s+compensation|control\s+management|"
+    r"fund\s+servicing|payroll|tax[\s-]+|legal\s+counsel|attorney|paralegal|"
+    r"sales\s+representative|account\s+executive|cad\s+engin(?:eer|ner)|"
     r"mechanical|facilities|technician|analog\s+layout|hardware|electrical\s+eng|"
     r"ic\s+package|package\s+development)\b",
     re.I,
 )
+
+# Voice / Speech AI titles and unambiguous Voice AI keywords to exclude
+_VOICE_AI_TITLE_PATTERNS = re.compile(
+    r"\b("
+    r"(?:voice|speech|audio)[\s-]+(?:ai|ml|bot|agent|agents|assistant|engineer|developer|scientist|architect|cloning|synthesis)|"
+    r"voicebot|conversational\s+voice|speech[\s-]+to[\s-]+text|text[\s-]+to[\s-]+speech|"
+    r"speech\s+recognition|asr|tts|ivr|telephony"
+    r")\b",
+    re.I,
+)
+
+_DEFAULT_VOICE_EXCLUDE_KEYWORDS = [
+    "voice ai",
+    "voice-ai",
+    "voicebot",
+    "voice bot",
+    "voice agent",
+    "voice agents",
+    "voice assistant",
+    "conversational voice",
+    "voice cloning",
+    "voice synthesis",
+    "speech ai",
+    "speech recognition",
+    "automatic speech recognition",
+    "speech-to-text",
+    "speech to text",
+    "text-to-speech",
+    "text to speech",
+    "interactive voice response",
+    "livekit",
+    "pipecat",
+    "elevenlabs",
+    "deepgram",
+]
 
 # Corporate PR banners, HR AI-recruiting disclaimers, and non-engineering productivity blurbs
 # that appear identically across unrelated roles (e.g. Program Management, Pricing Ops BA)
@@ -80,6 +120,8 @@ _CORPORATE_BOILERPLATE_PATTERNS = [
     re.compile(r"[^.?!]*\b(?:uses?|utilizes?)\s+artificial\s+intelligence(?:\s*\(\s*AI\s*\))?\s*(?:tools?)?\s+to\s+(?:help\s+(?:our\s+)?)?(?:recruiters|assess|screen|evaluate|review)\b[^.?!]*(?:[.?!]|$)", re.I),
     # Casual end-user office productivity mention (using AI assistants for daily emails/docs)
     re.compile(r"\(\s*e\.g\.?,?\s*generative\s+AI\s+assistants\s*\)", re.I),
+    # Razorpay universal "About Razorpay" intro paragraph
+    re.compile(r"From\s+building\s+AI-native\s+agentic\s+payments[^.?!]*(?:[.?!]|$)", re.I),
 ]
 
 
@@ -122,24 +164,47 @@ def _has_keyword(kw: str, text: str) -> bool:
     return bool(re.search(pattern, text, re.I))
 
 
+def _is_excluded_role(title: str, clean_description: str = "") -> bool:
+    """
+    Check whether a job posting targets excluded domains (such as Voice AI,
+    Speech AI, TTS/ASR, or voicebot engineering) via title patterns and
+    configured exclusion keywords.
+
+    Args:
+        title (str): Job posting title.
+        clean_description (str): Boilerplate-cleaned job description text.
+
+    Returns:
+        bool: True if the posting should be excluded, else False.
+    """
+    if _VOICE_AI_TITLE_PATTERNS.search(title or ""):
+        return True
+    exclude_kws = get_exclude_keywords() or _DEFAULT_VOICE_EXCLUDE_KEYWORDS
+    combined = f"{title} {clean_description}"
+    return any(_has_keyword(kw, combined) for kw in exclude_kws)
+
+
 def matches_genai(title: str, description: str = "") -> bool:
     """
     Determine whether a job posting matches the configured Gen-AI terms
-    (Generative AI / GenAI, Agentic AI, LLM, RAG) while rejecting non-technical
-    or pure hardware roles based on title exclusion patterns.
+    (Generative AI / GenAI, Agentic AI, LLM, RAG, LangGraph, LangChain) while
+    rejecting non-technical, pure hardware, and excluded Voice AI roles.
 
     Args:
         title (str): Job posting title.
         description (str): Optional job description or snippet text.
 
     Returns:
-        bool: True when the role is technical and matches at least one configured
-            Gen-AI keyword in either ``title`` or sanitized ``description``.
+        bool: True when the role is technical, not excluded, and matches at least
+            one configured Gen-AI keyword in either ``title`` or sanitized ``description``.
     """
     if _NON_TECH_TITLE_PATTERNS.search(title):
         return False
 
     clean_desc = _clean_description_for_matching(description)
+    if _is_excluded_role(title, clean_desc):
+        return False
+
     for kw in get_match_keywords():
         if _has_keyword(kw, title) or _has_keyword(kw, clean_desc):
             return True
@@ -155,7 +220,10 @@ _SHARED_ATS_HOSTS = {
     "job-boards.greenhouse.io",
     "jobs.ashbyhq.com",
     "smartrecruiters.com",
+    "jobs.smartrecruiters.com",
     "wd1.myworkdaysite.com",
+    "wd3.myworkdaysite.com",
+    "wd5.myworkdaysite.com",
     "apply.workable.com",
 }
 
@@ -713,26 +781,29 @@ def job_matches_experience(
 
 def detect_skills(title: str, description: str = "") -> list[str]:
     """
-    Detect matching skill tags configured in ``config/skills.json`` from the
-    combined job title and boilerplate-cleaned description using word-boundary regex.
+    Detect matching primary and secondary stack skill tags configured in
+    ``config/skills.json`` from the combined job title and boilerplate-cleaned
+    description using word-boundary regex.
 
     Args:
         title (str): Job posting title.
         description (str): Optional job description text.
 
     Returns:
-        list[str]: Matched canonical skill names (e.g. ``["Generative AI", "LLM"]``),
+        list[str]: Matched canonical skill names (e.g. ``["RAG", "LangGraph", "LangChain", "FastAPI"]``),
             defaulting to ``["GenAI"]`` if no specific tag matches.
     """
     text = f"{title} {_clean_description_for_matching(description)}"
     skills_map = get_skills_detection_map()
-    if not skills_map:
+    stack_map = get_stack_skills_detection_map()
+    if not skills_map and not stack_map:
         return ["GenAI"]
 
     matched: list[str] = []
-    for skill_name, keywords in skills_map.items():
-        if any(_has_keyword(k, text) for k in keywords):
-            matched.append(skill_name)
+    for mapping in (skills_map, stack_map):
+        for skill_name, keywords in mapping.items():
+            if skill_name not in matched and any(_has_keyword(k, text) for k in keywords):
+                matched.append(skill_name)
 
     return matched if matched else ["GenAI"]
 

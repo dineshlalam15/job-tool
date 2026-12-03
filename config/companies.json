@@ -220,6 +220,233 @@
         "bny.com/careers",
         "jobs.bnymellon.com"
       ]
+    },
+    {
+      "name": "Salesforce",
+      "aliases": ["sfdc"],
+      "ats_domains": [
+        "salesforce.wd12.myworkdayjobs.com",
+        "careers.salesforce.com",
+        "salesforce.com/company/careers"
+      ]
+    },
+    {
+      "name": "ServiceNow",
+      "ats_domains": [
+        "jobs.smartrecruiters.com/ServiceNow",
+        "smartrecruiters.com/ServiceNow",
+        "careers.servicenow.com"
+      ]
+    },
+    {
+      "name": "Oracle",
+      "ats_domains": [
+        "eeho.fa.us2.oraclecloud.com",
+        "careers.oracle.com",
+        "oracle.com/careers"
+      ]
+    },
+    {
+      "name": "SAP",
+      "ats_domains": ["jobs.sap.com", "careers.sap.com"]
+    },
+    {
+      "name": "Cisco",
+      "ats_domains": [
+        "cisco.wd5.myworkdayjobs.com",
+        "careers.cisco.com",
+        "jobs.cisco.com"
+      ]
+    },
+    {
+      "name": "Postman",
+      "ats_domains": [
+        "postman.wd108.myworkdayjobs.com",
+        "postman.com/company/careers"
+      ]
+    },
+    {
+      "name": "Freshworks",
+      "ats_domains": [
+        "jobs.smartrecruiters.com/Freshworks",
+        "smartrecruiters.com/Freshworks",
+        "freshworks.com/company/careers"
+      ]
+    },
+    {
+      "name": "Zoho",
+      "aliases": ["zohocorp"],
+      "ats_domains": ["careers.zohocorp.com", "careers.zohorecruit.com"]
+    },
+    {
+      "name": "BrowserStack",
+      "ats_domains": [
+        "browserstack.wd3.myworkdayjobs.com",
+        "browserstack.com/careers"
+      ]
+    },
+    {
+      "name": "Nvidia",
+      "aliases": ["nvidia india"],
+      "ats_domains": [
+        "nvidia.wd5.myworkdayjobs.com",
+        "nvidia.eightfold.ai",
+        "nvidia.com/en-us/about-nvidia/careers"
+      ]
+    },
+    {
+      "name": "Qualcomm",
+      "aliases": ["qcom"],
+      "ats_domains": [
+        "careers.qualcomm.com",
+        "qualcomm.wd5.myworkdayjobs.com"
+      ]
+    },
+    {
+      "name": "Walmart Global Tech",
+      "aliases": ["walmart", "walmart labs"],
+      "ats_domains": [
+        "walmart.wd504.myworkdayjobs.com",
+        "careers.walmart.com"
+      ]
+    },
+    {
+      "name": "Target",
+      "aliases": ["target india"],
+      "ats_domains": [
+        "target.wd5.myworkdayjobs.com",
+        "corporate.target.com/careers"
+      ]
+    },
+    {
+      "name": "Tesco",
+      "aliases": ["tesco india", "tesco bengaluru"],
+      "ats_domains": [
+        "careers.tesco.com",
+        "tesco.com/careers",
+        "tesco-careers.com"
+      ]
+    },
+    {
+      "name": "Lowe's India",
+      "aliases": ["lowes", "lowe's", "lowes india"],
+      "ats_domains": ["talent.lowes.com", "jobs.lowes.com"]
+    },
+    {
+      "name": "Citi",
+      "aliases": ["citibank", "citigroup"],
+      "ats_domains": [
+        "citi.wd5.myworkdayjobs.com",
+        "citi.eightfold.ai",
+        "jobs.citi.com"
+      ]
+    },
+    {
+      "name": "Morgan Stanley",
+      "aliases": ["ms"],
+      "ats_domains": [
+        "morganstanley.eightfold.ai",
+        "morganstanley.com/people-opportunities/careers"
+      ]
+    },
+    {
+      "name": "Standard Chartered",
+      "aliases": ["scb"],
+      "ats_domains": [
+        "jobs.standardchartered.com",
+        "sc.com/en/global-careers"
+      ]
+    },
+    {
+      "name": "Optum",
+      "aliases": ["unitedhealth group", "uhg", "optum india"],
+      "ats_domains": [
+        "careers.unitedhealthgroup.com",
+        "optum.com/en/careers"
+      ]
+    },
+    {
+      "name": "Sarvam AI",
+      "aliases": ["sarvam"],
+      "ats_domains": [
+        "jobs.ashbyhq.com/sarvam",
+        "sarvam.ai/careers"
+      ]
+    },
+    {
+      "name": "Krutrim",
+      "aliases": ["ola krutrim", "olakrutrim"],
+      "ats_domains": ["ai-labs.olakrutrim.com"]
+    },
+    {
+      "name": "Yellow.ai",
+      "aliases": ["yellowai", "yellow ai"],
+      "ats_domains": ["careers.yellow.ai", "yellow.ai/careers"]
+    },
+    {
+      "name": "Uber",
+      "aliases": ["uber india"],
+      "ats_domains": [
+        "iaziqy.fa.ocs.oraclecloud.com",
+        "jobs.uber.com",
+        "uber.com/global/en/careers"
+      ]
+    },
+    {
+      "name": "Razorpay",
+      "ats_domains": [
+        "job-boards.greenhouse.io/razorpaysoftwareprivatelimited",
+        "boards.greenhouse.io/razorpaysoftwareprivatelimited",
+        "razorpay.com/jobs"
+      ]
+    },
+    {
+      "name": "PhonePe",
+      "ats_domains": [
+        "jobs.smartrecruiters.com/PHONEPELIMITED",
+        "smartrecruiters.com/PHONEPELIMITED",
+        "phonepe.com/careers"
+      ]
+    },
+    {
+      "name": "Paytm",
+      "aliases": ["one97"],
+      "ats_domains": [
+        "jobs.lever.co/paytm",
+        "paytm.com/careers"
+      ]
+    },
+    {
+      "name": "Fractal Analytics",
+      "aliases": ["fractal"],
+      "ats_domains": [
+        "fractal.wd1.myworkdayjobs.com",
+        "fractal.ai/careers"
+      ]
+    },
+    {
+      "name": "Tredence",
+      "ats_domains": [
+        "tredence.ripplehire.com",
+        "tredence.com/careers"
+      ]
+    },
+    {
+      "name": "Deloitte",
+      "aliases": ["deloitte india", "deloitte usi"],
+      "ats_domains": [
+        "southasiacareers.deloitte.com",
+        "deloitte.com/in/en/careers",
+        "usijobs.deloitte.com"
+      ]
+    },
+    {
+      "name": "KPMG",
+      "aliases": ["kpmg india", "kgs"],
+      "ats_domains": [
+        "ejgk.fa.em2.oraclecloud.com",
+        "kpmg.com/in/en/careers"
+      ]
     }
   ]
 }

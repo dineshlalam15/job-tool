@@ -3,13 +3,23 @@
     "Generative AI",
     "Agentic AI",
     "LLM",
-    "RAG"
+    "RAG",
+    "LangGraph",
+    "LangChain"
   ],
   "skills_detection": {
-    "Generative AI": [
-      "generative ai",
-      "genai",
-      "gen ai"
+    "RAG": [
+      "rag",
+      "retrieval augmented generation",
+      "retrieval-augmented"
+    ],
+    "LangGraph": [
+      "langgraph",
+      "lang graph"
+    ],
+    "LangChain": [
+      "langchain",
+      "lang chain"
     ],
     "Agentic AI": [
       "agentic ai",
@@ -25,10 +35,40 @@
       "large language model",
       "large language models"
     ],
-    "RAG": [
-      "rag",
-      "retrieval augmented generation",
-      "retrieval-augmented"
+    "Generative AI": [
+      "generative ai",
+      "genai",
+      "gen ai"
     ]
-  }
+  },
+  "stack_skills_detection": {
+    "FastAPI": [
+      "fastapi",
+      "fast api"
+    ]
+  },
+  "exclude_keywords": [
+    "voice ai",
+    "voice-ai",
+    "voicebot",
+    "voice bot",
+    "voice agent",
+    "voice agents",
+    "voice assistant",
+    "conversational voice",
+    "voice cloning",
+    "voice synthesis",
+    "speech ai",
+    "speech recognition",
+    "automatic speech recognition",
+    "speech-to-text",
+    "speech to text",
+    "text-to-speech",
+    "text to speech",
+    "interactive voice response",
+    "livekit",
+    "pipecat",
+    "elevenlabs",
+    "deepgram"
+  ]
 }
