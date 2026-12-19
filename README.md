@@ -1,6 +1,6 @@
 # 🤖 genai-jobs
 
-> **Lightweight, 100% deterministic Python CLI tool** that fetches active **Generative AI, Agentic AI, LLM, RAG, LangGraph, and LangChain job openings** directly from the official **career portals of 67 top-tier tech, AI, SaaS, GCC, and financial companies** and prints matching jobs with clickable URLs straight to your terminal.
+> **Lightweight, 100% deterministic Python CLI tool** that fetches active **Generative AI, Agentic AI, LLM, RAG, LangGraph, and LangChain job openings** directly from the official **career portals of 94 top-tier tech, AI, SaaS, GCC, and financial companies** and prints matching jobs with clickable URLs straight to your terminal.
 
 > **No LLM / AI Model Required:** `genai-jobs` runs completely locally using official career-portal APIs, DuckDuckGo site-restricted search (`ddgs`), and deterministic regex/keyword filtering. **No OpenAI/Gemini/Anthropic API keys, no local LLMs, no GPU, and zero token costs.**
 
@@ -13,18 +13,18 @@ Built for software and AI engineers who want a fast, zero-bloat terminal tool in
 | Capability | Details |
 |---|---|
 | **Zero LLM / No API Keys** | Pure Python (`httpx`, `ddgs`, `pydantic`, `typer`, `rich`). Requires **no LLM model**, no paid API keys, and no external database. |
-| **67 Pre-Configured Companies** | Covers Big Tech, Enterprise SaaS, AI Infrastructure, Retail/BFSI/Healthcare GCCs, AI-first startups, FinTech, and Analytics/Big 4 consulting portals (full table below). |
+| **94 Pre-Configured Companies** | Covers Big Tech, GenAI & Agentic AI startups, AI labs/tooling, Enterprise SaaS, AI Infrastructure, Retail/BFSI/Healthcare GCCs, FinTech, and Analytics/Big 4 consulting portals (full table below). |
 | **Amazon SDE-1 Only Rule** | For Amazon, automatically filters down to **SDE-1** roles (`Software Development Engineer I` / `SDE I`, or unnumbered `Software Development Engineer` with `< 3 yr` experience), excluding SDE II+, Data Engineer, Applied/Data Scientist, SDET, Intern, and Manager postings. |
 | **Strict India Location** | Defaults to **India only** (Bengaluru, Hyderabad, Pune, Mumbai, Gurugram, Noida, Chennai, Delhi NCR, Kolkata, Pan-India hubs), rejecting foreign-only roles unless overridden with `-l`. |
 | **Strict Experience Filtering** | Defaults to **`< 4` years** minimum required experience (`strict_experience: true`). Ranges like `3–5 yr` qualify (`3 < 4`), while `4+ yr`, Senior, Lead, Manager, Staff, and Principal roles are excluded. |
 | **Weekly Lookback & No Cap** | Defaults to postings from the **last 7 days** (`default_days: 7`) with no artificial result cap (`default_max_results: 0`). |
-| **Career-Portal-Only Fetching** | Runs 3 concurrent engines: **Amazon JSON API**, **Direct ATS Portals Engine** (43 official portals), and **Parallel DuckDuckGo ATS Dorking** (`site:` restricted strictly to official company career domains; in default `-s all` mode automatically targets the remaining 23 portals). |
+| **Career-Portal-Only Fetching** | Runs 3 concurrent engines: **Amazon JSON API**, **Direct ATS Portals Engine** (58 official portals), and **Parallel DuckDuckGo ATS Dorking** (`site:` restricted strictly to official company career domains; in default `-s all` mode automatically targets the remaining 35 portals). |
 | **Voice AI Exclusion & Stack Ranking** | Automatically excludes Voice AI / Speech / TTS / ASR / Voicebot roles and prioritizes postings matching **RAG, LangGraph, LangChain, and FastAPI** at the top. |
 | **100% Loose Coupling** | Customize your preferred companies, aliases, career domains, keywords, exclusions, and default filters in `config/*.json` (or via `--config-dir`) without touching Python code. |
 
 ---
 
-## 🏢 Supported Companies (67)
+## 🏢 Supported Companies (94)
 
 You can query any company by its canonical name or any listed CLI alias (`-c <name_or_alias>`).
 
@@ -97,6 +97,33 @@ You can query any company by its canonical name or any listed CLI alias (`-c <na
 | 65 | **Tredence** | — | DDG ATS Dork | `tredence.ripplehire.com`, `tredence.com/careers` |
 | 66 | **Deloitte** | `deloitte india`, `deloitte usi` | Direct ATS API | `southasiacareers.deloitte.com`, `deloitte.com/in/en/careers`, `usijobs.deloitte.com` |
 | 67 | **KPMG** | `kpmg india`, `kgs` | Direct ATS API | `ejgk.fa.em2.oraclecloud.com`, `kpmg.com/in/en/careers` |
+| 68 | **Composio** | — | Direct ATS API | `jobs.ashbyhq.com/composio`, `composio.dev/careers`, `composio.dev` |
+| 69 | **Portkey.ai** | `portkey`, `portkey ai` | DDG ATS Dork | `portkey.ai` |
+| 70 | **Maxim AI** | `maxim`, `getmaxim` | DDG ATS Dork | `getmaxim.ai/careers`, `getmaxim.ai` |
+| 71 | **TrueFoundry** | — | Direct ATS API | `job-boards.greenhouse.io/truefoundry`, `boards.greenhouse.io/truefoundry`, `truefoundry.com/careers`, `truefoundry.com` |
+| 72 | **Emergent Labs** | `emergent`, `emergent.sh` | DDG ATS Dork | `emergent.sh/careers`, `app.emergent.sh/careers`, `job-boards.greenhouse.io/emergentlabs` |
+| 73 | **Simbian** | `simbian ai` | DDG ATS Dork | `simbian.zohorecruit.in`, `apply.workable.com/simbian`, `simbian.ai` |
+| 74 | **Mem0** | `embedchain` | Direct ATS API | `jobs.ashbyhq.com/mem0`, `mem0.ai` |
+| 75 | **Atomicwork** | — | DDG ATS Dork | `atomicwork.com/careers`, `boards.greenhouse.io/atomicwork`, `atomicwork.com` |
+| 76 | **Ema** | `ema ai`, `ema.ai` | Direct ATS API | `jobs.ashbyhq.com/ema`, `ema.ai/careers`, `ema.ai` |
+| 77 | **UnifyApps** | — | DDG ATS Dork | `unifyapps.com/careers`, `unifyapps.com` |
+| 78 | **Leena AI** | `leena`, `leena.ai` | Direct ATS API | `apply.workable.com/leena-ai`, `leena.ai/careers`, `leena.ai` |
+| 79 | **DevRev** | — | Direct ATS API | `job-boards.greenhouse.io/devrev`, `boards.greenhouse.io/devrev`, `devrev.ai/careers`, `devrev.ai` |
+| 80 | **SpotDraft** | — | Direct ATS API | `jobs.ashbyhq.com/spotdraft`, `spotdraft.com/careers`, `spotdraft.com` |
+| 81 | **Kore.ai** | `kore`, `koreai`, `kore ai` | Direct ATS API | `job-boards.greenhouse.io/koreaiinc`, `boards.greenhouse.io/koreaiinc`, `kore.ai/careers`, `kore.ai` |
+| 82 | **Glean** | `gleanwork` | Direct ATS API | `job-boards.greenhouse.io/gleanwork`, `boards.greenhouse.io/gleanwork`, `glean.com/careers`, `glean.com` |
+| 83 | **Moveworks** | — | DDG ATS Dork | `moveworks.ai.workable.com`, `apply.workable.com/moveworks`, `moveworks.com/careers`, `moveworks.com` |
+| 84 | **Aisera** | `automation anywhere` | DDG ATS Dork | `aisera.com`, `automationanywhere.com/company/careers`, `automationanywhere.wd1.myworkdayjobs.com` |
+| 85 | **August AI** | `meetaugust`, `augustai` | DDG ATS Dork | `meetaugust.ai/careers`, `meetaugust.ai` |
+| 86 | **Anthropic** | — | Direct ATS API | `job-boards.greenhouse.io/anthropic`, `boards.greenhouse.io/anthropic`, `anthropic.com/careers` |
+| 87 | **OpenAI** | — | Direct ATS API | `jobs.ashbyhq.com/openai`, `openai.com/careers` |
+| 88 | **LangChain** | `langchain ai` | Direct ATS API | `jobs.ashbyhq.com/langchain`, `langchain.com/careers`, `langchain.com` |
+| 89 | **LlamaIndex** | — | Direct ATS API | `jobs.ashbyhq.com/llamaindex`, `llamaindex.ai/careers`, `llamaindex.ai` |
+| 90 | **Pinecone** | — | Direct ATS API | `jobs.ashbyhq.com/pinecone`, `pinecone.io/careers`, `pinecone.io` |
+| 91 | **Qdrant** | — | DDG ATS Dork | `jobs.ashbyhq.com/qdrant`, `qdrant.tech` |
+| 92 | **Cognition** | `cognition ai`, `devin` | Direct ATS API | `jobs.ashbyhq.com/cognition`, `cognition.ai/careers`, `cognition.ai` |
+| 93 | **Cursor** | `anysphere` | DDG ATS Dork | `cursor.com/careers`, `cursor.com` |
+| 94 | **Supermemory** | — | DDG ATS Dork | `supermemory.ai` |
 
 > Run `genai-jobs --list-companies` anytime to print the active company list from your configuration.
 
@@ -258,7 +285,7 @@ genai-jobs -x all
 
 ### 6. Select Fetching Engine (`-s` / `--sources`)
 ```bash
-# Direct career-portal APIs only (Amazon + 43 direct ATS portals — fastest)
+# Direct career-portal APIs only (Amazon + 58 direct ATS portals — fastest)
 genai-jobs -s ats
 
 # DuckDuckGo site-restricted career-portal dorking only
@@ -389,7 +416,7 @@ job-tool/
     ├── engines/                # Career-Portal Job Fetching Engines
     │   ├── __init__.py         # Exports Direct ATS, Dork & Amazon API fetchers
     │   ├── amazon_api.py       # Amazon Jobs JSON API fetcher (enforces SDE-1 only)
-    │   ├── ats_engine.py       # 43 direct career-portal APIs (Google, Workday, Oracle, GS, SuccessFactors, ZS, Synopsys, Phenom, Eightfold, SmartRecruiters, Greenhouse, Ashby, Lever)
+    │   ├── ats_engine.py       # 58 direct career-portal APIs (Google, Workday, Oracle, GS, SuccessFactors, ZS, Synopsys, Phenom, Eightfold, SmartRecruiters, Greenhouse, Ashby, Lever, Workable)
     │   └── dork_engine.py      # Parallel DuckDuckGo site-restricted ATS dorking engine
     └── utils/                  # Filtering & Anti-Bot Utilities
         ├── __init__.py         # Re-exports filter, location, Amazon SDE-1 & exp helpers

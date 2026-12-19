@@ -4,7 +4,7 @@ genai_jobs/engines/ats_engine.py
 Direct Career Portal API Engine — queries official ATS JSON/GraphQL endpoints
 and structured SSR career pages directly without relying solely on aggregators.
 
-Supported Direct Career Portal Adapters (43 portals + Amazon API = 44/67)
+Supported Direct Career Portal Adapters (58 portals + Amazon API = 59/94)
 ─────────────────────────────────────────────────────────────────────────
 * Google Careers       (`www.google.com/about/careers/applications/jobs/results/`)
 * Workday CXS API      (`*.myworkdayjobs.com` / `myworkdaysite.com`)
@@ -25,9 +25,13 @@ Supported Direct Career Portal Adapters (43 portals + Amazon API = 44/67)
                        Ericsson, Qualcomm, Morgan Stanley
 * SmartRecruiters API  (`api.smartrecruiters.com/v1/companies/...`):
                        ServiceNow, Freshworks, PhonePe
-* Greenhouse Board API (`boards-api.greenhouse.io/v1/boards/...`): Razorpay
-* Ashby Job Board API  (`api.ashbyhq.com/posting-api/job-board/...`): Sarvam AI
+* Greenhouse Board API (`boards-api.greenhouse.io/v1/boards/...`):
+                       Razorpay, DevRev, Glean, Anthropic, TrueFoundry, Kore.ai
+* Ashby Job Board API  (`api.ashbyhq.com/posting-api/job-board/...`):
+                       Sarvam AI, Composio, Ema, SpotDraft, OpenAI,
+                       LangChain, LlamaIndex, Pinecone, Cognition, Mem0
 * Lever Postings API   (`api.lever.co/v0/postings/...`): Paytm
+* Workable Jobs API    (`apply.workable.com/api/v3/accounts/...`): Leena AI
 """
 from __future__ import annotations
 
@@ -2057,10 +2061,15 @@ def _fetch_smartrecruiters_company(
     return jobs
 
 
-# ─── Greenhouse Public JSON API (Razorpay) ───────────────────────────────────
+# ─── Greenhouse Public JSON API ──────────────────────────────────────────────
 
 _GREENHOUSE_PORTALS: dict[str, str] = {
     "Razorpay": "razorpaysoftwareprivatelimited",
+    "DevRev": "devrev",
+    "Glean": "gleanwork",
+    "Anthropic": "anthropic",
+    "TrueFoundry": "truefoundry",
+    "Kore.ai": "koreaiinc",
 }
 
 
@@ -2127,10 +2136,19 @@ def _fetch_greenhouse_company(
     return jobs
 
 
-# ─── Ashby Public Job Board JSON API (Sarvam AI) ──────────────────────────────
+# ─── Ashby Public Job Board JSON API ─────────────────────────────────────────
 
 _ASHBY_PORTALS: dict[str, str] = {
     "Sarvam AI": "sarvam",
+    "Composio": "composio",
+    "Ema": "ema",
+    "SpotDraft": "spotdraft",
+    "OpenAI": "openai",
+    "LangChain": "langchain",
+    "LlamaIndex": "llamaindex",
+    "Pinecone": "pinecone",
+    "Cognition": "cognition",
+    "Mem0": "mem0",
 }
 
 
@@ -2297,6 +2315,128 @@ def _fetch_lever_company(
     return jobs
 
 
+# ─── Workable Public Jobs API (Leena AI) ──────────────────────────────────────
+
+_WORKABLE_PORTALS: dict[str, str] = {
+    "Leena AI": "leena-ai",
+}
+
+
+def _format_workable_locations(item: dict) -> str:
+    """Build a readable location string from Workable v3 ``location``/``locations`` metadata."""
+    locs = item.get("locations") or []
+    if not locs and isinstance(item.get("location"), dict):
+        locs = [item["location"]]
+    parts: list[str] = []
+    for loc in locs:
+        if not isinstance(loc, dict):
+            continue
+        loc_bits = [str(loc.get(k) or "").strip() for k in ("city", "region", "country")]
+        label = ", ".join(bit for bit in loc_bits if bit)
+        if label and label not in parts:
+            parts.append(label)
+    if item.get("remote") and "Remote" not in " ".join(parts):
+        parts.append("Remote")
+    return "; ".join(parts)
+
+
+def _fetch_workable_company(
+    company: str,
+    slug: str,
+    location: str,
+    cutoff_date: Optional[date],
+    max_results: int,
+) -> list[JobPosting]:
+    """
+    Fetch active Gen-AI job postings from a Workable public board (v3 listing
+    plus v2 job detail descriptions) and evaluate recency, location, Gen-AI
+    match, and experience bounds.
+
+    Args:
+        company (str): Canonical company name.
+        slug (str): Workable account slug (e.g. ``"leena-ai"``).
+        location (str): Target search location string.
+        cutoff_date (Optional[date]): Oldest allowed posting date (inclusive).
+        max_results (int): Maximum jobs to return (<= 0 means unlimited).
+
+    Returns:
+        list[JobPosting]: Matching ``JobPosting`` records from Workable.
+    """
+    list_url = f"https://apply.workable.com/api/v3/accounts/{slug}/jobs"
+    headers = get_stealth_headers("application/json")
+    headers["Content-Type"] = "application/json"
+    jobs: list[JobPosting] = []
+    unlimited = not max_results or max_results <= 0
+
+    try:
+        with httpx.Client(headers=headers, timeout=_HTTP_TIMEOUT, follow_redirects=True, verify=_CA_BUNDLE) as client:
+            resp = client.post(list_url, json={"query": "", "department": [], "location": []})
+            if resp.status_code != 200:
+                logger.debug("Workable %s HTTP %d", company, resp.status_code)
+                return []
+            raw_jobs = resp.json().get("results") or []
+
+            candidates: list[dict] = []
+            for item in raw_jobs:
+                shortcode = (item.get("shortcode") or "").strip()
+                title = (item.get("title") or "").strip()
+                if not shortcode or not title:
+                    continue
+                posted_on = _parse_relative_date(str(item.get("published") or ""))
+                if cutoff_date and posted_on and posted_on < cutoff_date:
+                    continue
+                if _is_senior_title(title):
+                    continue
+                raw_loc = _format_workable_locations(item)
+                if _match_and_normalize_location(raw_loc, location, title) is None:
+                    continue
+                candidates.append(
+                    {
+                        "shortcode": shortcode,
+                        "title": title,
+                        "raw_loc": raw_loc,
+                        "posted_on": posted_on,
+                    }
+                )
+
+            for cand in candidates:
+                sc = cand["shortcode"]
+                detail_url = f"https://apply.workable.com/api/v2/accounts/{slug}/jobs/{sc}"
+                full_text = ""
+                try:
+                    dr = client.get(detail_url)
+                    if dr.status_code == 200:
+                        djson = dr.json()
+                        full_text = " ".join(
+                            _strip_html(str(djson.get(k) or ""))
+                            for k in ("description", "requirements")
+                            if djson.get(k)
+                        ).strip()
+                except Exception as exc:
+                    logger.debug("Workable detail fetch failed for %s: %s", detail_url, exc)
+
+                job = _evaluate_and_build_job(
+                    company=company,
+                    title=cand["title"],
+                    raw_loc=cand["raw_loc"],
+                    posted_on=cand["posted_on"],
+                    url=f"https://apply.workable.com/{slug}/j/{sc}/",
+                    source="ats/workable",
+                    full_text=full_text or cand["title"],
+                    location_target=location,
+                    cutoff_date=cutoff_date,
+                )
+                if job:
+                    jobs.append(job)
+                    if not unlimited and len(jobs) >= max_results:
+                        break
+    except Exception as exc:
+        logger.debug("Workable %s request failed: %s", company, exc)
+        return []
+
+    return jobs
+
+
 # ─── Public Dispatcher ────────────────────────────────────────────────────────
 
 def get_supported_ats_companies() -> set[str]:
@@ -2310,7 +2450,7 @@ def get_supported_ats_companies() -> set[str]:
     Returns:
         set[str]: Supported canonical company names across Google, Goldman Sachs,
             ZS Associates, Synopsys, SuccessFactors, Workday, Oracle, Phenom,
-            Eightfold, SmartRecruiters, Greenhouse, Ashby, and Lever adapters.
+            Eightfold, SmartRecruiters, Greenhouse, Ashby, Lever, and Workable adapters.
     """
     supported = {"Google", "Goldman Sachs", "ZS Associates", "Synopsys"}
     supported.update(_SUCCESSFACTORS_PORTALS.keys())
@@ -2322,6 +2462,7 @@ def get_supported_ats_companies() -> set[str]:
     supported.update(_GREENHOUSE_PORTALS.keys())
     supported.update(_ASHBY_PORTALS.keys())
     supported.update(_LEVER_PORTALS.keys())
+    supported.update(_WORKABLE_PORTALS.keys())
     return supported
 
 
@@ -2392,6 +2533,9 @@ def fetch_via_ats_apis(
     for co, slug in _LEVER_PORTALS.items():
         if co in target_set:
             tasks.append((co, lambda c=co, l_slug=slug: _fetch_lever_company(c, l_slug, location, cutoff_date, max_results)))
+    for co, slug in _WORKABLE_PORTALS.items():
+        if co in target_set:
+            tasks.append((co, lambda c=co, w_slug=slug: _fetch_workable_company(c, w_slug, location, cutoff_date, max_results)))
 
     if not tasks:
         return []

@@ -442,6 +442,205 @@
         "ejgk.fa.em2.oraclecloud.com",
         "kpmg.com/in/en/careers"
       ]
+    },
+    {
+      "name": "Composio",
+      "ats_domains": [
+        "jobs.ashbyhq.com/composio",
+        "composio.dev/careers",
+        "composio.dev"
+      ]
+    },
+    {
+      "name": "Portkey.ai",
+      "aliases": ["portkey", "portkey ai"],
+      "ats_domains": ["portkey.ai"]
+    },
+    {
+      "name": "Maxim AI",
+      "aliases": ["maxim", "getmaxim"],
+      "ats_domains": ["getmaxim.ai/careers", "getmaxim.ai"]
+    },
+    {
+      "name": "TrueFoundry",
+      "ats_domains": [
+        "job-boards.greenhouse.io/truefoundry",
+        "boards.greenhouse.io/truefoundry",
+        "truefoundry.com/careers",
+        "truefoundry.com"
+      ]
+    },
+    {
+      "name": "Emergent Labs",
+      "aliases": ["emergent", "emergent.sh"],
+      "ats_domains": [
+        "emergent.sh/careers",
+        "app.emergent.sh/careers",
+        "job-boards.greenhouse.io/emergentlabs"
+      ]
+    },
+    {
+      "name": "Simbian",
+      "aliases": ["simbian ai"],
+      "ats_domains": [
+        "simbian.zohorecruit.in",
+        "apply.workable.com/simbian",
+        "simbian.ai"
+      ]
+    },
+    {
+      "name": "Mem0",
+      "aliases": ["embedchain"],
+      "ats_domains": ["jobs.ashbyhq.com/mem0", "mem0.ai"]
+    },
+    {
+      "name": "Atomicwork",
+      "ats_domains": [
+        "atomicwork.com/careers",
+        "boards.greenhouse.io/atomicwork",
+        "atomicwork.com"
+      ]
+    },
+    {
+      "name": "Ema",
+      "aliases": ["ema ai", "ema.ai"],
+      "ats_domains": [
+        "jobs.ashbyhq.com/ema",
+        "ema.ai/careers",
+        "ema.ai"
+      ]
+    },
+    {
+      "name": "UnifyApps",
+      "ats_domains": ["unifyapps.com/careers", "unifyapps.com"]
+    },
+    {
+      "name": "Leena AI",
+      "aliases": ["leena", "leena.ai"],
+      "ats_domains": [
+        "apply.workable.com/leena-ai",
+        "leena.ai/careers",
+        "leena.ai"
+      ]
+    },
+    {
+      "name": "DevRev",
+      "ats_domains": [
+        "job-boards.greenhouse.io/devrev",
+        "boards.greenhouse.io/devrev",
+        "devrev.ai/careers",
+        "devrev.ai"
+      ]
+    },
+    {
+      "name": "SpotDraft",
+      "ats_domains": [
+        "jobs.ashbyhq.com/spotdraft",
+        "spotdraft.com/careers",
+        "spotdraft.com"
+      ]
+    },
+    {
+      "name": "Kore.ai",
+      "aliases": ["kore", "koreai", "kore ai"],
+      "ats_domains": [
+        "job-boards.greenhouse.io/koreaiinc",
+        "boards.greenhouse.io/koreaiinc",
+        "kore.ai/careers",
+        "kore.ai"
+      ]
+    },
+    {
+      "name": "Glean",
+      "aliases": ["gleanwork"],
+      "ats_domains": [
+        "job-boards.greenhouse.io/gleanwork",
+        "boards.greenhouse.io/gleanwork",
+        "glean.com/careers",
+        "glean.com"
+      ]
+    },
+    {
+      "name": "Moveworks",
+      "ats_domains": [
+        "moveworks.ai.workable.com",
+        "apply.workable.com/moveworks",
+        "moveworks.com/careers",
+        "moveworks.com"
+      ]
+    },
+    {
+      "name": "Aisera",
+      "aliases": ["automation anywhere"],
+      "ats_domains": [
+        "aisera.com",
+        "automationanywhere.com/company/careers",
+        "automationanywhere.wd1.myworkdayjobs.com"
+      ]
+    },
+    {
+      "name": "August AI",
+      "aliases": ["meetaugust", "augustai"],
+      "ats_domains": ["meetaugust.ai/careers", "meetaugust.ai"]
+    },
+    {
+      "name": "Anthropic",
+      "ats_domains": [
+        "job-boards.greenhouse.io/anthropic",
+        "boards.greenhouse.io/anthropic",
+        "anthropic.com/careers"
+      ]
+    },
+    {
+      "name": "OpenAI",
+      "ats_domains": ["jobs.ashbyhq.com/openai", "openai.com/careers"]
+    },
+    {
+      "name": "LangChain",
+      "aliases": ["langchain ai"],
+      "ats_domains": [
+        "jobs.ashbyhq.com/langchain",
+        "langchain.com/careers",
+        "langchain.com"
+      ]
+    },
+    {
+      "name": "LlamaIndex",
+      "ats_domains": [
+        "jobs.ashbyhq.com/llamaindex",
+        "llamaindex.ai/careers",
+        "llamaindex.ai"
+      ]
+    },
+    {
+      "name": "Pinecone",
+      "ats_domains": [
+        "jobs.ashbyhq.com/pinecone",
+        "pinecone.io/careers",
+        "pinecone.io"
+      ]
+    },
+    {
+      "name": "Qdrant",
+      "ats_domains": ["jobs.ashbyhq.com/qdrant", "qdrant.tech"]
+    },
+    {
+      "name": "Cognition",
+      "aliases": ["cognition ai", "devin"],
+      "ats_domains": [
+        "jobs.ashbyhq.com/cognition",
+        "cognition.ai/careers",
+        "cognition.ai"
+      ]
+    },
+    {
+      "name": "Cursor",
+      "aliases": ["anysphere"],
+      "ats_domains": ["cursor.com/careers", "cursor.com"]
+    },
+    {
+      "name": "Supermemory",
+      "ats_domains": ["supermemory.ai"]
     }
   ]
 }
