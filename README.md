@@ -1,6 +1,6 @@
 # 🤖 genai-jobs
 
-> **Lightweight, 100% deterministic Python CLI tool** that fetches active **Generative AI, Agentic AI, LLM, RAG, LangGraph, and LangChain job openings** directly from the official **career portals of 68 top-tier tech, AI, SaaS, GCC, and financial companies** and prints matching jobs with clickable URLs straight to your terminal.
+> **Lightweight, 100% deterministic Python CLI tool** that fetches active **Generative AI, Agentic AI, LLM, RAG, LangGraph, and LangChain job openings** directly from the official **career portals of 67 top-tier tech, AI, SaaS, GCC, and financial companies** and prints matching jobs with clickable URLs straight to your terminal.
 
 > **No LLM / AI Model Required:** `genai-jobs` runs completely locally using official career-portal APIs, DuckDuckGo site-restricted search (`ddgs`), and deterministic regex/keyword filtering. **No OpenAI/Gemini/Anthropic API keys, no local LLMs, no GPU, and zero token costs.**
 
@@ -13,18 +13,18 @@ Built for software and AI engineers who want a fast, zero-bloat terminal tool in
 | Capability | Details |
 |---|---|
 | **Zero LLM / No API Keys** | Pure Python (`httpx`, `ddgs`, `pydantic`, `typer`, `rich`). Requires **no LLM model**, no paid API keys, and no external database. |
-| **68 Pre-Configured Companies** | Covers Big Tech, Enterprise SaaS, AI Infrastructure, Retail/BFSI/Healthcare GCCs, AI-first startups, FinTech, and Analytics/Big 4 consulting portals (full table below). |
+| **67 Pre-Configured Companies** | Covers Big Tech, Enterprise SaaS, AI Infrastructure, Retail/BFSI/Healthcare GCCs, AI-first startups, FinTech, and Analytics/Big 4 consulting portals (full table below). |
 | **Amazon SDE-1 Only Rule** | For Amazon, automatically filters down to **SDE-1** roles (`Software Development Engineer I` / `SDE I`, or unnumbered `Software Development Engineer` with `< 3 yr` experience), excluding SDE II+, Data Engineer, Applied/Data Scientist, SDET, Intern, and Manager postings. |
 | **Strict India Location** | Defaults to **India only** (Bengaluru, Hyderabad, Pune, Mumbai, Gurugram, Noida, Chennai, Delhi NCR, Kolkata, Pan-India hubs), rejecting foreign-only roles unless overridden with `-l`. |
 | **Strict Experience Filtering** | Defaults to **`< 4` years** minimum required experience (`strict_experience: true`). Ranges like `3–5 yr` qualify (`3 < 4`), while `4+ yr`, Senior, Lead, Manager, Staff, and Principal roles are excluded. |
 | **Weekly Lookback & No Cap** | Defaults to postings from the **last 7 days** (`default_days: 7`) with no artificial result cap (`default_max_results: 0`). |
-| **Career-Portal-Only Fetching** | Runs 3 concurrent engines: **Amazon JSON API**, **Direct ATS Portals Engine** (44 official portals), and **Parallel DuckDuckGo ATS Dorking** (`site:` restricted strictly to official company career domains; in default `-s all` mode automatically targets the remaining 23 portals). |
+| **Career-Portal-Only Fetching** | Runs 3 concurrent engines: **Amazon JSON API**, **Direct ATS Portals Engine** (43 official portals), and **Parallel DuckDuckGo ATS Dorking** (`site:` restricted strictly to official company career domains; in default `-s all` mode automatically targets the remaining 23 portals). |
 | **Voice AI Exclusion & Stack Ranking** | Automatically excludes Voice AI / Speech / TTS / ASR / Voicebot roles and prioritizes postings matching **RAG, LangGraph, LangChain, and FastAPI** at the top. |
 | **100% Loose Coupling** | Customize your preferred companies, aliases, career domains, keywords, exclusions, and default filters in `config/*.json` (or via `--config-dir`) without touching Python code. |
 
 ---
 
-## 🏢 Supported Companies (68)
+## 🏢 Supported Companies (67)
 
 You can query any company by its canonical name or any listed CLI alias (`-c <name_or_alias>`).
 
@@ -38,66 +38,65 @@ You can query any company by its canonical name or any listed CLI alias (`-c <na
 | 6 | **EY** | `ernst & young`, `ernst and young`, `ey india`, `ey gds` | Direct ATS API | `careers.ey.com`, `ey.com/en_in/careers`, `ey.com/en_gl/careers` |
 | 7 | **ZS Associates** | `zs`, `zs associates india` | Direct ATS API | `jobs.zs.com`, `careers-zs.icims.com`, `incareers-zs.icims.com`, `zs.com/careers` |
 | 8 | **Quantiphi** | — | Direct ATS API | `quantiphi.com/careers`, `quantiphi.wd1.myworkdayjobs.com`, `jobs.lever.co/quantiphi` |
-| 9 | **JP Morgan Chase** | `jpmc`, `jpmorgan` | Direct ATS API | `jpmc.fa.oraclecloud.com`, `careers.jpmorgan.com` |
-| 10 | **Goldman Sachs** | `gs`, `goldman` | Direct ATS API | `goldmansachs.com/careers`, `goldmansachs.tal.net`, `higher.gs.com` |
-| 11 | **Wells Fargo** | — | Direct ATS API | `wellsfargo.com/about/careers`, `wd1.myworkdaysite.com/recruiting/wf/WellsFargoJobs`, `wellsfargojobs.com` |
-| 12 | **DBS** | `dbs bank` | DDG ATS Dork | `dbs.com/careers`, `dbs.taleo.net` |
-| 13 | **Micron** | — | Direct ATS API | `micron.wd1.myworkdayjobs.com`, `micron.com/careers` |
-| 14 | **Synopsys** | — | Direct ATS API | `synopsys.wd1.myworkdayjobs.com`, `synopsys.com/careers`, `careers.synopsys.com` |
-| 15 | **Samsung** | — | DDG ATS Dork | `samsung.com/careers`, `sec.taleo.net`, `sri.taleo.net` |
-| 16 | **Berkadia** | — | Direct ATS API | `berkadia.wd1.myworkdayjobs.com`, `berkadia.com/careers` |
-| 17 | **Invesco** | — | Direct ATS API | `careers.invesco.com`, `invesco.wd1.myworkdayjobs.com/IVZ` |
-| 18 | **Verisk Analytics** | `verisk` | DDG ATS Dork | `careers.verisk.com`, `verisk.wd1.myworkdayjobs.com`, `smartrecruiters.com/Verisk` |
-| 19 | **ADP** | — | DDG ATS Dork | `jobs.adp.com` |
-| 20 | **Coforge** | — | DDG ATS Dork | `careers.coforge.com` |
-| 21 | **CHUBB** | — | Direct ATS API | `fa-ewgu-saasfaprod1.fa.ocs.oraclecloud.com`, `careers.chubb.com`, `chubb.com/careers` |
-| 22 | **ICICI Lombard** | `icici` | DDG ATS Dork | `icicilombard.peoplestrong.com`, `icicilombard.com/careers` |
-| 23 | **Axis Bank** | `axis` | DDG ATS Dork | `axisbank.com/careers`, `axisbank.taleo.net` |
-| 24 | **Adobe** | — | Direct ATS API | `adobe.wd5.myworkdayjobs.com`, `careers.adobe.com` |
-| 25 | **HPE** | `hewlett packard enterprise` | Direct ATS API | `careers.hpe.com` |
-| 26 | **eBay** | — | Direct ATS API | `ebayinc.com/careers`, `jobs.ebayinc.com` |
-| 27 | **Flipkart** | — | DDG ATS Dork | `flipkartcareers.com` |
-| 28 | **JODO** | — | DDG ATS Dork | `jodo.in/careers`, `jobs.lever.co/jodo` |
-| 29 | **Honeywell** | — | Direct ATS API | `ibqbjb.fa.ocs.oraclecloud.com`, `careers.honeywell.com` |
-| 30 | **HCL** | `hcltech` | DDG ATS Dork | `hcltech.com/careers` |
-| 31 | **Cyient** | — | DDG ATS Dork | `cyient.wd3.myworkdayjobs.com`, `cyient.com/careers` |
-| 32 | **Disney** | `hotstar` | Direct ATS API | `disneycareers.com`, `jobs.disneycareers.com`, `join.disneycareers.com`, `disney.wd5.myworkdayjobs.com`, `careers.hotstar.com` |
-| 33 | **Caterpillar** | `cat` | Direct ATS API | `cat.wd5.myworkdayjobs.com`, `careers.caterpillar.com` |
-| 34 | **Ericsson** | `ericson` | Direct ATS API | `jobs.ericsson.com` |
-| 35 | **Visa** | — | Direct ATS API | `visa.wd5.myworkdayjobs.com`, `usa.visa.com/careers`, `visa.com/careers`, `smartrecruiters.com/Visa` |
-| 36 | **Mastercard** | `master card` | Direct ATS API | `mastercard.wd1.myworkdayjobs.com`, `careers.mastercard.com` |
-| 37 | **American Express** | `amex` | Direct ATS API | `egug.fa.us2.oraclecloud.com`, `careers.americanexpress.com`, `americanexpress.com/en-us/careers`, `aexp.eightfold.ai` |
-| 38 | **BNY Mellon** | `bny`, `bank of new york mellon` | Direct ATS API | `eofe.fa.us2.oraclecloud.com`, `bny.com/careers`, `jobs.bnymellon.com` |
-| 39 | **Salesforce** | `sfdc` | Direct ATS API | `salesforce.wd12.myworkdayjobs.com`, `careers.salesforce.com`, `salesforce.com/company/careers` |
-| 40 | **ServiceNow** | — | Direct ATS API | `jobs.smartrecruiters.com/ServiceNow`, `smartrecruiters.com/ServiceNow`, `careers.servicenow.com` |
-| 41 | **Oracle** | — | Direct ATS API | `eeho.fa.us2.oraclecloud.com`, `careers.oracle.com`, `oracle.com/careers` |
-| 42 | **SAP** | — | DDG ATS Dork | `jobs.sap.com`, `careers.sap.com` |
-| 43 | **Cisco** | — | Direct ATS API | `cisco.wd5.myworkdayjobs.com`, `careers.cisco.com`, `jobs.cisco.com` |
-| 44 | **Postman** | — | Direct ATS API | `postman.wd108.myworkdayjobs.com`, `postman.com/company/careers` |
-| 45 | **Freshworks** | — | Direct ATS API | `jobs.smartrecruiters.com/Freshworks`, `smartrecruiters.com/Freshworks`, `freshworks.com/company/careers` |
-| 46 | **Zoho** | `zohocorp` | DDG ATS Dork | `careers.zohocorp.com`, `careers.zohorecruit.com` |
-| 47 | **BrowserStack** | — | Direct ATS API | `browserstack.wd3.myworkdayjobs.com`, `browserstack.com/careers` |
-| 48 | **Nvidia** | `nvidia india` | Direct ATS API | `nvidia.wd5.myworkdayjobs.com`, `nvidia.eightfold.ai`, `nvidia.com/en-us/about-nvidia/careers` |
-| 49 | **Qualcomm** | `qcom` | Direct ATS API | `careers.qualcomm.com`, `qualcomm.wd5.myworkdayjobs.com` |
-| 50 | **Walmart Global Tech** | `walmart`, `walmart labs` | Direct ATS API | `walmart.wd504.myworkdayjobs.com`, `careers.walmart.com` |
-| 51 | **Target** | `target india` | Direct ATS API | `target.wd5.myworkdayjobs.com`, `corporate.target.com/careers` |
-| 52 | **Tesco** | `tesco india`, `tesco bengaluru` | DDG ATS Dork | `careers.tesco.com`, `tesco.com/careers`, `tesco-careers.com` |
-| 53 | **Lowe's India** | `lowes`, `lowe's`, `lowes india` | DDG ATS Dork | `talent.lowes.com`, `jobs.lowes.com` |
-| 54 | **Citi** | `citibank`, `citigroup` | Direct ATS API | `citi.wd5.myworkdayjobs.com`, `citi.eightfold.ai`, `jobs.citi.com` |
-| 55 | **Morgan Stanley** | `ms` | Direct ATS API | `morganstanley.eightfold.ai`, `morganstanley.com/people-opportunities/careers` |
-| 56 | **Standard Chartered** | `scb` | DDG ATS Dork | `jobs.standardchartered.com`, `sc.com/en/global-careers` |
-| 57 | **Optum** | `unitedhealth group`, `uhg`, `optum india` | DDG ATS Dork | `careers.unitedhealthgroup.com`, `optum.com/en/careers` |
-| 58 | **Sarvam AI** | `sarvam` | Direct ATS API | `jobs.ashbyhq.com/sarvam`, `sarvam.ai/careers` |
-| 59 | **Krutrim** | `ola krutrim`, `olakrutrim` | DDG ATS Dork | `ai-labs.olakrutrim.com` |
-| 60 | **Yellow.ai** | `yellowai`, `yellow ai` | DDG ATS Dork | `careers.yellow.ai`, `yellow.ai/careers` |
-| 61 | **Uber** | `uber india` | Direct ATS API | `iaziqy.fa.ocs.oraclecloud.com`, `jobs.uber.com`, `uber.com/global/en/careers` |
-| 62 | **Razorpay** | — | Direct ATS API | `job-boards.greenhouse.io/razorpaysoftwareprivatelimited`, `boards.greenhouse.io/razorpaysoftwareprivatelimited`, `razorpay.com/jobs` |
-| 63 | **PhonePe** | — | Direct ATS API | `jobs.smartrecruiters.com/PHONEPELIMITED`, `smartrecruiters.com/PHONEPELIMITED`, `phonepe.com/careers` |
-| 64 | **Paytm** | `one97` | Direct ATS API | `jobs.lever.co/paytm`, `paytm.com/careers` |
-| 65 | **Fractal Analytics** | `fractal` | Direct ATS API | `fractal.wd1.myworkdayjobs.com`, `fractal.ai/careers` |
-| 66 | **Tredence** | — | DDG ATS Dork | `tredence.ripplehire.com`, `tredence.com/careers` |
-| 67 | **Deloitte** | `deloitte india`, `deloitte usi` | Direct ATS API | `southasiacareers.deloitte.com`, `deloitte.com/in/en/careers`, `usijobs.deloitte.com` |
-| 68 | **KPMG** | `kpmg india`, `kgs` | Direct ATS API | `ejgk.fa.em2.oraclecloud.com`, `kpmg.com/in/en/careers` |
+| 9 | **Goldman Sachs** | `gs`, `goldman` | Direct ATS API | `goldmansachs.com/careers`, `goldmansachs.tal.net`, `higher.gs.com` |
+| 10 | **Wells Fargo** | — | Direct ATS API | `wellsfargo.com/about/careers`, `wd1.myworkdaysite.com/recruiting/wf/WellsFargoJobs`, `wellsfargojobs.com` |
+| 11 | **DBS** | `dbs bank` | DDG ATS Dork | `dbs.com/careers`, `dbs.taleo.net` |
+| 12 | **Micron** | — | Direct ATS API | `micron.wd1.myworkdayjobs.com`, `micron.com/careers` |
+| 13 | **Synopsys** | — | Direct ATS API | `synopsys.wd1.myworkdayjobs.com`, `synopsys.com/careers`, `careers.synopsys.com` |
+| 14 | **Samsung** | — | DDG ATS Dork | `samsung.com/careers`, `sec.taleo.net`, `sri.taleo.net` |
+| 15 | **Berkadia** | — | Direct ATS API | `berkadia.wd1.myworkdayjobs.com`, `berkadia.com/careers` |
+| 16 | **Invesco** | — | Direct ATS API | `careers.invesco.com`, `invesco.wd1.myworkdayjobs.com/IVZ` |
+| 17 | **Verisk Analytics** | `verisk` | DDG ATS Dork | `careers.verisk.com`, `verisk.wd1.myworkdayjobs.com`, `smartrecruiters.com/Verisk` |
+| 18 | **ADP** | — | DDG ATS Dork | `jobs.adp.com` |
+| 19 | **Coforge** | — | DDG ATS Dork | `careers.coforge.com` |
+| 20 | **CHUBB** | — | Direct ATS API | `fa-ewgu-saasfaprod1.fa.ocs.oraclecloud.com`, `careers.chubb.com`, `chubb.com/careers` |
+| 21 | **ICICI Lombard** | `icici` | DDG ATS Dork | `icicilombard.peoplestrong.com`, `icicilombard.com/careers` |
+| 22 | **Axis Bank** | `axis` | DDG ATS Dork | `axisbank.com/careers`, `axisbank.taleo.net` |
+| 23 | **Adobe** | — | Direct ATS API | `adobe.wd5.myworkdayjobs.com`, `careers.adobe.com` |
+| 24 | **HPE** | `hewlett packard enterprise` | Direct ATS API | `careers.hpe.com` |
+| 25 | **eBay** | — | Direct ATS API | `ebayinc.com/careers`, `jobs.ebayinc.com` |
+| 26 | **Flipkart** | — | DDG ATS Dork | `flipkartcareers.com` |
+| 27 | **JODO** | — | DDG ATS Dork | `jodo.in/careers`, `jobs.lever.co/jodo` |
+| 28 | **Honeywell** | — | Direct ATS API | `ibqbjb.fa.ocs.oraclecloud.com`, `careers.honeywell.com` |
+| 29 | **HCL** | `hcltech` | DDG ATS Dork | `hcltech.com/careers` |
+| 30 | **Cyient** | — | DDG ATS Dork | `cyient.wd3.myworkdayjobs.com`, `cyient.com/careers` |
+| 31 | **Disney** | `hotstar` | Direct ATS API | `disneycareers.com`, `jobs.disneycareers.com`, `join.disneycareers.com`, `disney.wd5.myworkdayjobs.com`, `careers.hotstar.com` |
+| 32 | **Caterpillar** | `cat` | Direct ATS API | `cat.wd5.myworkdayjobs.com`, `careers.caterpillar.com` |
+| 33 | **Ericsson** | `ericson` | Direct ATS API | `jobs.ericsson.com` |
+| 34 | **Visa** | — | Direct ATS API | `visa.wd5.myworkdayjobs.com`, `usa.visa.com/careers`, `visa.com/careers`, `smartrecruiters.com/Visa` |
+| 35 | **Mastercard** | `master card` | Direct ATS API | `mastercard.wd1.myworkdayjobs.com`, `careers.mastercard.com` |
+| 36 | **American Express** | `amex` | Direct ATS API | `egug.fa.us2.oraclecloud.com`, `careers.americanexpress.com`, `americanexpress.com/en-us/careers`, `aexp.eightfold.ai` |
+| 37 | **BNY Mellon** | `bny`, `bank of new york mellon` | Direct ATS API | `eofe.fa.us2.oraclecloud.com`, `bny.com/careers`, `jobs.bnymellon.com` |
+| 38 | **Salesforce** | `sfdc` | Direct ATS API | `salesforce.wd12.myworkdayjobs.com`, `careers.salesforce.com`, `salesforce.com/company/careers` |
+| 39 | **ServiceNow** | — | Direct ATS API | `jobs.smartrecruiters.com/ServiceNow`, `smartrecruiters.com/ServiceNow`, `careers.servicenow.com` |
+| 40 | **Oracle** | — | Direct ATS API | `eeho.fa.us2.oraclecloud.com`, `careers.oracle.com`, `oracle.com/careers` |
+| 41 | **SAP** | — | DDG ATS Dork | `jobs.sap.com`, `careers.sap.com` |
+| 42 | **Cisco** | — | Direct ATS API | `cisco.wd5.myworkdayjobs.com`, `careers.cisco.com`, `jobs.cisco.com` |
+| 43 | **Postman** | — | Direct ATS API | `postman.wd108.myworkdayjobs.com`, `postman.com/company/careers` |
+| 44 | **Freshworks** | — | Direct ATS API | `jobs.smartrecruiters.com/Freshworks`, `smartrecruiters.com/Freshworks`, `freshworks.com/company/careers` |
+| 45 | **Zoho** | `zohocorp` | DDG ATS Dork | `careers.zohocorp.com`, `careers.zohorecruit.com` |
+| 46 | **BrowserStack** | — | Direct ATS API | `browserstack.wd3.myworkdayjobs.com`, `browserstack.com/careers` |
+| 47 | **Nvidia** | `nvidia india` | Direct ATS API | `nvidia.wd5.myworkdayjobs.com`, `nvidia.eightfold.ai`, `nvidia.com/en-us/about-nvidia/careers` |
+| 48 | **Qualcomm** | `qcom` | Direct ATS API | `careers.qualcomm.com`, `qualcomm.wd5.myworkdayjobs.com` |
+| 49 | **Walmart Global Tech** | `walmart`, `walmart labs` | Direct ATS API | `walmart.wd504.myworkdayjobs.com`, `careers.walmart.com` |
+| 50 | **Target** | `target india` | Direct ATS API | `target.wd5.myworkdayjobs.com`, `corporate.target.com/careers` |
+| 51 | **Tesco** | `tesco india`, `tesco bengaluru` | DDG ATS Dork | `careers.tesco.com`, `tesco.com/careers`, `tesco-careers.com` |
+| 52 | **Lowe's India** | `lowes`, `lowe's`, `lowes india` | DDG ATS Dork | `talent.lowes.com`, `jobs.lowes.com` |
+| 53 | **Citi** | `citibank`, `citigroup` | Direct ATS API | `citi.wd5.myworkdayjobs.com`, `citi.eightfold.ai`, `jobs.citi.com` |
+| 54 | **Morgan Stanley** | `ms` | Direct ATS API | `morganstanley.eightfold.ai`, `morganstanley.com/people-opportunities/careers` |
+| 55 | **Standard Chartered** | `scb` | DDG ATS Dork | `jobs.standardchartered.com`, `sc.com/en/global-careers` |
+| 56 | **Optum** | `unitedhealth group`, `uhg`, `optum india` | DDG ATS Dork | `careers.unitedhealthgroup.com`, `optum.com/en/careers` |
+| 57 | **Sarvam AI** | `sarvam` | Direct ATS API | `jobs.ashbyhq.com/sarvam`, `sarvam.ai/careers` |
+| 58 | **Krutrim** | `ola krutrim`, `olakrutrim` | DDG ATS Dork | `ai-labs.olakrutrim.com` |
+| 59 | **Yellow.ai** | `yellowai`, `yellow ai` | DDG ATS Dork | `careers.yellow.ai`, `yellow.ai/careers` |
+| 60 | **Uber** | `uber india` | Direct ATS API | `iaziqy.fa.ocs.oraclecloud.com`, `jobs.uber.com`, `uber.com/global/en/careers` |
+| 61 | **Razorpay** | — | Direct ATS API | `job-boards.greenhouse.io/razorpaysoftwareprivatelimited`, `boards.greenhouse.io/razorpaysoftwareprivatelimited`, `razorpay.com/jobs` |
+| 62 | **PhonePe** | — | Direct ATS API | `jobs.smartrecruiters.com/PHONEPELIMITED`, `smartrecruiters.com/PHONEPELIMITED`, `phonepe.com/careers` |
+| 63 | **Paytm** | `one97` | Direct ATS API | `jobs.lever.co/paytm`, `paytm.com/careers` |
+| 64 | **Fractal Analytics** | `fractal` | Direct ATS API | `fractal.wd1.myworkdayjobs.com`, `fractal.ai/careers` |
+| 65 | **Tredence** | — | DDG ATS Dork | `tredence.ripplehire.com`, `tredence.com/careers` |
+| 66 | **Deloitte** | `deloitte india`, `deloitte usi` | Direct ATS API | `southasiacareers.deloitte.com`, `deloitte.com/in/en/careers`, `usijobs.deloitte.com` |
+| 67 | **KPMG** | `kpmg india`, `kgs` | Direct ATS API | `ejgk.fa.em2.oraclecloud.com`, `kpmg.com/in/en/careers` |
 
 > Run `genai-jobs --list-companies` anytime to print the active company list from your configuration.
 
@@ -217,7 +216,7 @@ genai-jobs
 Pass `-c` / `--company` multiple times using full names or aliases:
 ```bash
 genai-jobs -c Google -c Amazon -c Microsoft -c Apple
-genai-jobs -c jpmc -c gs -c "Wells Fargo" -c amex -c Visa -c Mastercard
+genai-jobs -c gs -c "Wells Fargo" -c amex -c Visa -c Mastercard
 genai-jobs -c Adobe -c ey -c zs -c Quantiphi -c Flipkart
 ```
 
@@ -259,7 +258,7 @@ genai-jobs -x all
 
 ### 6. Select Fetching Engine (`-s` / `--sources`)
 ```bash
-# Direct career-portal APIs only (Amazon + 44 direct ATS portals — fastest)
+# Direct career-portal APIs only (Amazon + 43 direct ATS portals — fastest)
 genai-jobs -s ats
 
 # DuckDuckGo site-restricted career-portal dorking only
@@ -390,7 +389,7 @@ job-tool/
     ├── engines/                # Career-Portal Job Fetching Engines
     │   ├── __init__.py         # Exports Direct ATS, Dork & Amazon API fetchers
     │   ├── amazon_api.py       # Amazon Jobs JSON API fetcher (enforces SDE-1 only)
-    │   ├── ats_engine.py       # 44 direct career-portal APIs (Google, Workday, Oracle, GS, SuccessFactors, ZS, Synopsys, Phenom, Eightfold, SmartRecruiters, Greenhouse, Ashby, Lever)
+    │   ├── ats_engine.py       # 43 direct career-portal APIs (Google, Workday, Oracle, GS, SuccessFactors, ZS, Synopsys, Phenom, Eightfold, SmartRecruiters, Greenhouse, Ashby, Lever)
     │   └── dork_engine.py      # Parallel DuckDuckGo site-restricted ATS dorking engine
     └── utils/                  # Filtering & Anti-Bot Utilities
         ├── __init__.py         # Re-exports filter, location, Amazon SDE-1 & exp helpers

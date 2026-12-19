@@ -4,7 +4,7 @@ genai_jobs/engines/ats_engine.py
 Direct Career Portal API Engine — queries official ATS JSON/GraphQL endpoints
 and structured SSR career pages directly without relying solely on aggregators.
 
-Supported Direct Career Portal Adapters (44 portals + Amazon API = 45/68)
+Supported Direct Career Portal Adapters (43 portals + Amazon API = 44/67)
 ─────────────────────────────────────────────────────────────────────────
 * Google Careers       (`www.google.com/about/careers/applications/jobs/results/`)
 * Workday CXS API      (`*.myworkdayjobs.com` / `myworkdaysite.com`)
@@ -13,8 +13,8 @@ Supported Direct Career Portal Adapters (44 portals + Amazon API = 45/68)
                        Cisco, Postman, BrowserStack, Nvidia,
                        Walmart Global Tech, Target, Citi, Fractal Analytics
 * Oracle Cloud HCM API (`*.fa.oraclecloud.com/hcmRestApi/...`)
-                       JP Morgan Chase, CHUBB, Honeywell, American Express,
-                       BNY Mellon, Oracle, Uber, KPMG
+                       CHUBB, Honeywell, American Express, BNY Mellon,
+                       Oracle, Uber, KPMG
 * Goldman Sachs API    (`api-higher.gs.com/gateway/api/v1/graphql`)
 * SAP SuccessFactors   (`careers.ey.com`, `southasiacareers.deloitte.com`):
                        EY, Deloitte
@@ -667,13 +667,9 @@ def _fetch_workday_company(
     return jobs
 
 
-# ─── Oracle Cloud HCM JSON API (JPMC, CHUBB, Honeywell, Amex, BNY Mellon) ────
+# ─── Oracle Cloud HCM JSON API (CHUBB, Honeywell, Amex, BNY Mellon, Oracle, Uber, KPMG)
 
 _ORACLE_PORTALS: dict[str, dict[str, str]] = {
-    "JP Morgan Chase": {
-        "host": "jpmc.fa.oraclecloud.com",
-        "site": "CX_1001",
-    },
     "CHUBB": {
         "host": "fa-ewgu-saasfaprod1.fa.ocs.oraclecloud.com",
         "site": "CX_2001",

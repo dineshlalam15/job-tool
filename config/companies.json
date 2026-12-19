@@ -52,11 +52,6 @@
       ]
     },
     {
-      "name": "JP Morgan Chase",
-      "aliases": ["jpmc", "jpmorgan"],
-      "ats_domains": ["jpmc.fa.oraclecloud.com", "careers.jpmorgan.com"]
-    },
-    {
       "name": "Goldman Sachs",
       "aliases": ["gs", "goldman"],
       "ats_domains": ["goldmansachs.com/careers", "goldmansachs.tal.net", "higher.gs.com"]

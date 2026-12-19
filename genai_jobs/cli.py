@@ -40,7 +40,7 @@ app = typer.Typer(
     name="genai-jobs",
     help=(
         f"Fetch active Generative AI job postings from {_COMPANY_COUNT} target companies "
-        "(Google, Microsoft, Amazon, Nvidia, Salesforce, JP Morgan Chase, Sarvam AI, Razorpay, …) "
+        "(Google, Microsoft, Amazon, Nvidia, Salesforce, Goldman Sachs, Sarvam AI, Razorpay, …) "
         "strictly from their official career portals (direct ATS APIs, Amazon API, and ATS dorking)."
     ),
     add_completion=False,
